@@ -1488,7 +1488,7 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
   <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('sit')">Situação <span id="lSI_sit" style="font-size:10px;color:var(--mu)"></span></th>
   <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('criado')">Criado <span id="lSI_criado" style="font-size:10px;color:var(--mu)"></span></th>
   <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('inicio')">Início <span id="lSI_inicio" style="font-size:10px;color:var(--mu)"></span></th>
-  <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('prazo')">Prazo <span id="lSI_prazo" style="font-size:10px;color:var(--mu)"></span></th>
+  <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('prazo')" title="Prazo da primeira etapa ainda não concluída (que tenha data definida)">Prazo da Etapa <span id="lSI_prazo" style="font-size:10px;color:var(--mu)"></span></th>
   <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('termino')">Término <span id="lSI_termino" style="font-size:10px;color:var(--mu)"></span></th>
   <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('eq')">Eq. <span id="lSI_eq" style="font-size:10px;color:var(--mu)"></span></th>
   <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('cl')">Cl. <span id="lSI_cl" style="font-size:10px;color:var(--mu)"></span></th>
@@ -2655,6 +2655,11 @@ function etapaAtual(p){
   return (p.etapas||[]).find(e => !e.done) || null;
 }
 
+// Primeira etapa não concluída que tem prazo definido (pula as "sem data definida")
+function proximaEtapaComPrazo(p){
+  return (p.etapas||[]).find(e => !e.done && e.prazo) || null;
+}
+
 // Etapa atual é "Material Base Recebido" (aguardando cliente)
 function _aguardandoMaterialBase(p){
   const atual = etapaAtual(p);
@@ -3284,7 +3289,12 @@ function rList(){
         case 'sit':     return ((_ordSitList[calcSit(a)]??5)-(_ordSitList[calcSit(b)]??5))*d;
         case 'criado':  return _dStr(a.criado).localeCompare(_dStr(b.criado))*d;
         case 'inicio':  return _dStr(a.inicio).localeCompare(_dStr(b.inicio))*d;
-        case 'prazo':   return _dStr(a.prazo).localeCompare(_dStr(b.prazo))*d;
+        case 'prazo': {
+          // Prazo da próxima etapa pendente; projetos sem data ficam sempre no fim
+          const pa = proximaEtapaComPrazo(a)?.prazo, pb = proximaEtapaComPrazo(b)?.prazo;
+          if(!pa || !pb) return (pa ? 0 : 1) - (pb ? 0 : 1);
+          return pa.localeCompare(pb)*d;
+        }
         case 'termino': return _dStr(a.termino).localeCompare(_dStr(b.termino))*d;
         case 'eq':      return (aeq-beq)*d;
         case 'cl':      return (acl-bcl)*d;
@@ -3303,8 +3313,10 @@ function rList(){
     if(el) el.textContent=_lsc===col?(_lsd===1?'↑':'↓'):'⇅';
   });
 
+  const _hj=new Date(), _hojeIso=`${_hj.getFullYear()}-${String(_hj.getMonth()+1).padStart(2,'0')}-${String(_hj.getDate()).padStart(2,'0')}`;  // data local
   document.getElementById('listTbl').innerHTML=data.map(p=>{
     const{eq,cl}=delInf(p);
+    const _prazoEt=proximaEtapaComPrazo(p)?.prazo||'';
     const _area=p.area?'<br><small style="color:var(--mu)">'+p.area+'</small>':'';
     return`<tr>
       <td><span style="font-weight:600;cursor:pointer" onclick="openDet(${p.id})">${esc(p.nome)}</span>${_area}${p.prioridade?'<div style="margin-top:3px">'+prioBadge(p.prioridade)+'</div>':''}</td>
@@ -3314,7 +3326,7 @@ function rList(){
       <td>${sitBdg(p)}</td>
       <td>${fd(p.criado)}</td>
       <td>${fd(p.inicio)||'—'}</td>
-      <td style="${calcSit(p)==='atrasado'?'color:var(--red);font-weight:700':''}">${fd(p.prazo)}</td>
+      <td style="${_prazoEt&&_prazoEt<_hojeIso?'color:var(--red);font-weight:700':''}">${_prazoEt?fd(_prazoEt):'—'}</td>
       <td style="color:var(--green)">${fd(p.termino)||'—'}</td>
       <td>${eq>0?`<span class="db deq">⚠️${eq} dias</span>`:`<span class="db dok">—</span>`}</td>
       <td>${cl>0?`<span class="db dcl">⏳${cl} dias</span>`:`<span class="db dok">—</span>`}</td>
