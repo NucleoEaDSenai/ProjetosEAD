@@ -965,6 +965,14 @@ body.dark .carga-card-cliente{background:linear-gradient(180deg,rgba(14,165,233,
 .carga-stat-pill.gray{background:var(--s2);color:var(--mu)}
 .carga-stat-pill.purple{background:#F3E8FF;color:#6B21A8;border-color:#D8B4FE}
 .carga-stat-pill-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
+/* Filtro por coluna dentro do card da Carga */
+.carga-filtro-card{padding:10px 12px 0;display:flex;flex-direction:column;gap:8px}
+.carga-stat-pill.clicavel{cursor:pointer;font-family:inherit;transition:filter .15s,background .15s}
+.carga-stat-pill.clicavel:hover{filter:brightness(.95)}
+.carga-stat-pill.purple.sel{background:#6B21A8;color:#fff;border-color:#6B21A8}
+body.dark .carga-stat-pill.purple.sel{background:#9333EA;color:#fff;border-color:#9333EA}
+.carga-filtro-info{font-size:11px;color:var(--mu)}
+.carga-filtro-info button{background:none;border:none;padding:0;color:var(--blue);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit}
 body.dark .carga-stat-pill.red{background:rgba(220,38,38,.18);color:#FCA5A5}
 body.dark .carga-stat-pill.org{background:rgba(234,88,12,.18);color:#FDBA74}
 body.dark .carga-stat-pill.blue{background:rgba(30,64,175,.22);color:#93C5FD}
@@ -1480,7 +1488,7 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
   <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('sit')">Situação <span id="lSI_sit" style="font-size:10px;color:var(--mu)"></span></th>
   <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('criado')">Criado <span id="lSI_criado" style="font-size:10px;color:var(--mu)"></span></th>
   <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('inicio')">Início <span id="lSI_inicio" style="font-size:10px;color:var(--mu)"></span></th>
-  <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('prazo')">Prazo <span id="lSI_prazo" style="font-size:10px;color:var(--mu)"></span></th>
+  <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('prazo')" title="Prazo da primeira etapa ainda não concluída (que tenha data definida)">Prazo da Etapa <span id="lSI_prazo" style="font-size:10px;color:var(--mu)"></span></th>
   <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('termino')">Término <span id="lSI_termino" style="font-size:10px;color:var(--mu)"></span></th>
   <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('eq')">Eq. <span id="lSI_eq" style="font-size:10px;color:var(--mu)"></span></th>
   <th style="cursor:pointer;white-space:nowrap" onclick="toggleListSort('cl')">Cl. <span id="lSI_cl" style="font-size:10px;color:var(--mu)"></span></th>
@@ -2647,6 +2655,11 @@ function etapaAtual(p){
   return (p.etapas||[]).find(e => !e.done) || null;
 }
 
+// Primeira etapa não concluída que tem prazo definido (pula as "sem data definida")
+function proximaEtapaComPrazo(p){
+  return (p.etapas||[]).find(e => !e.done && e.prazo) || null;
+}
+
 // Etapa atual é "Material Base Recebido" (aguardando cliente)
 function _aguardandoMaterialBase(p){
   const atual = etapaAtual(p);
@@ -3276,7 +3289,12 @@ function rList(){
         case 'sit':     return ((_ordSitList[calcSit(a)]??5)-(_ordSitList[calcSit(b)]??5))*d;
         case 'criado':  return _dStr(a.criado).localeCompare(_dStr(b.criado))*d;
         case 'inicio':  return _dStr(a.inicio).localeCompare(_dStr(b.inicio))*d;
-        case 'prazo':   return _dStr(a.prazo).localeCompare(_dStr(b.prazo))*d;
+        case 'prazo': {
+          // Prazo da próxima etapa pendente; projetos sem data ficam sempre no fim
+          const pa = proximaEtapaComPrazo(a)?.prazo, pb = proximaEtapaComPrazo(b)?.prazo;
+          if(!pa || !pb) return (pa ? 0 : 1) - (pb ? 0 : 1);
+          return pa.localeCompare(pb)*d;
+        }
         case 'termino': return _dStr(a.termino).localeCompare(_dStr(b.termino))*d;
         case 'eq':      return (aeq-beq)*d;
         case 'cl':      return (acl-bcl)*d;
@@ -3295,8 +3313,10 @@ function rList(){
     if(el) el.textContent=_lsc===col?(_lsd===1?'↑':'↓'):'⇅';
   });
 
+  const _hj=new Date(), _hojeIso=`${_hj.getFullYear()}-${String(_hj.getMonth()+1).padStart(2,'0')}-${String(_hj.getDate()).padStart(2,'0')}`;  // data local
   document.getElementById('listTbl').innerHTML=data.map(p=>{
     const{eq,cl}=delInf(p);
+    const _prazoEt=proximaEtapaComPrazo(p)?.prazo||'';
     const _area=p.area?'<br><small style="color:var(--mu)">'+p.area+'</small>':'';
     return`<tr>
       <td><span style="font-weight:600;cursor:pointer" onclick="openDet(${p.id})">${esc(p.nome)}</span>${_area}${p.prioridade?'<div style="margin-top:3px">'+prioBadge(p.prioridade)+'</div>':''}</td>
@@ -3306,7 +3326,7 @@ function rList(){
       <td>${sitBdg(p)}</td>
       <td>${fd(p.criado)}</td>
       <td>${fd(p.inicio)||'—'}</td>
-      <td style="${calcSit(p)==='atrasado'?'color:var(--red);font-weight:700':''}">${fd(p.prazo)}</td>
+      <td style="${_prazoEt&&_prazoEt<_hojeIso?'color:var(--red);font-weight:700':''}">${_prazoEt?fd(_prazoEt):'—'}</td>
       <td style="color:var(--green)">${fd(p.termino)||'—'}</td>
       <td>${eq>0?`<span class="db deq">⚠️${eq} dias</span>`:`<span class="db dok">—</span>`}</td>
       <td>${cl>0?`<span class="db dcl">⏳${cl} dias</span>`:`<span class="db dok">—</span>`}</td>
@@ -9957,6 +9977,7 @@ function limparCargaFilts(){
     if(dd) dd.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.checked=false);
     _msUpdateBtn(id);
   });
+  Object.keys(_cargaFiltroCard).forEach(k => delete _cargaFiltroCard[k]);  // limpa também os filtros dos cards
   rCarga();
 }
 
@@ -10149,13 +10170,37 @@ function _cargaEtapaCounts(projs){
     .filter(x => x.col)
     .sort((a,b) => b.n-a.n || a.col.l.localeCompare(b.col.l,'pt-BR'));
 }
-function _cargaEtapaPillsHtml(projs){
+// Filtro por coluna dentro de cada card. Fica só em memória, por card,
+// para sobreviver ao redesenho da aba quando chegam dados novos do Firebase.
+const _cargaFiltroCard = {};  // uid → k da coluna selecionada
+
+function _cargaAplicarFiltroCard(uid, projs){
+  let col = _cargaFiltroCard[uid];
+  // Descarta seleção que deixou de existir (ex.: projeto mudou de coluna em tempo real)
+  if(col != null && !projs.some(p => p.col === col)){ delete _cargaFiltroCard[uid]; col = undefined; }
+  const visiveis = col != null ? projs.filter(p => p.col === col) : projs;
+  return {col, visiveis};
+}
+function _cargaEtapaPillsHtml(uid, projs, f){
   const itens = _cargaEtapaCounts(projs);
   if(!itens.length) return '';
-  const pills = itens.map(({n,col}) =>
-    `<span class="carga-stat-pill purple" title="Coluna: ${esc(col.l)}"><span class="carga-stat-pill-dot" style="background:${col.dot}"></span>${n} ${esc(col.l)}</span>`
-  ).join('');
-  return `<div class="carga-stats-row" style="padding:10px 12px 0">${pills}</div>`;
+  const pills = itens.map(({n,col}) => {
+    const on = f.col === col.k;
+    return `<button type="button" class="carga-stat-pill purple clicavel${on?' sel':''}" aria-pressed="${on}" title="${on?'Mostrar todas as colunas':'Mostrar só '+esc(col.l)}" onclick="_cargaSetCol('${uid}',${col.k})"><span class="carga-stat-pill-dot" style="background:${col.dot}"></span>${n} ${esc(col.l)}</button>`;
+  }).join('');
+  const info = f.col != null
+    ? `<div class="carga-filtro-info">Mostrando ${f.visiveis.length} de ${projs.length} · <button type="button" onclick="_cargaLimparCard('${uid}')">✕ Limpar</button></div>`
+    : '';
+  return `<div class="carga-filtro-card"><div class="carga-stats-row" style="padding:0">${pills}</div>${info}</div>`;
+}
+function _cargaSetCol(uid, col){
+  if(_cargaFiltroCard[uid] === col) delete _cargaFiltroCard[uid];  // clicar de novo desmarca
+  else _cargaFiltroCard[uid] = col;
+  rCarga();
+}
+function _cargaLimparCard(uid){
+  delete _cargaFiltroCard[uid];
+  rCarga();
 }
 
 function _buildCargaCardPessoa(nome, projs, max, stOpen){
@@ -10182,6 +10227,7 @@ function _buildCargaCardPessoa(nome, projs, max, stOpen){
     if(pA !== pB) return pA - pB;
     return (a.prazo||'9999').localeCompare(b.prazo||'9999');
   });
+  const filtro = _cargaAplicarFiltroCard(uid, projsOrdenados);
 
   return `<div class="carga-card${overload?' over-load':''}">
     <div class="carga-hd" onclick="toggleCarga('${uid}')">
@@ -10206,9 +10252,9 @@ function _buildCargaCardPessoa(nome, projs, max, stOpen){
       ${aguard > 0 ? `<span class="carga-stat-pill gray">⏸️ ${aguard} aguardando</span>` : ''}
     </div>
     <div class="carga-body${isOpen?' open':''}" id="${uid}_body">
-      ${_cargaEtapaPillsHtml(projs)}
+      ${_cargaEtapaPillsHtml(uid, projs, filtro)}
       <div class="carga-proj-list">
-        ${projsOrdenados.map(p => _buildCargaProjCard(p, nome)).join('')}
+        ${filtro.visiveis.map(p => _buildCargaProjCard(p, nome)).join('')}
       </div>
     </div>
   </div>`;
@@ -10233,6 +10279,7 @@ function _buildCargaCardCliente(projs, max, stOpen){
     if(pA !== pB) return pA - pB;
     return (a.prazo||'9999').localeCompare(b.prazo||'9999');
   });
+  const filtro = _cargaAplicarFiltroCard(uid, projsOrdenados);
 
   return `<div class="carga-card carga-card-cliente">
     <div class="carga-hd" onclick="toggleCarga('${uid}')">
@@ -10256,9 +10303,9 @@ function _buildCargaCardCliente(projs, max, stOpen){
       ${aguardando > 0 ? `<span class="carga-stat-pill blue">📨 ${aguardando} aguardando retorno</span>` : ''}
     </div>
     <div class="carga-body${isOpen?' open':''}" id="${uid}_body">
-      ${_cargaEtapaPillsHtml(projs)}
+      ${_cargaEtapaPillsHtml(uid, projs, filtro)}
       <div class="carga-proj-list">
-        ${projsOrdenados.map(p => _buildCargaProjCard(p, '__cliente__')).join('')}
+        ${filtro.visiveis.map(p => _buildCargaProjCard(p, '__cliente__')).join('')}
       </div>
     </div>
   </div>`;

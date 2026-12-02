@@ -288,13 +288,16 @@ body.dark #respChips .resp-chip.sel{color:#0F1115}
 .tab.on{color:var(--red);border-bottom-color:var(--red);font-weight:700}
 /* ETAPA TABLE */
 .et{width:100%;border-collapse:collapse;font-size:12px}
+#etapasForm{overflow-x:auto}
+.et td.ef-dt,.et th.ef-dt-th{padding-right:11px}
+.et td.ef-resp,.et th.ef-resp{padding-right:24px}  /* afasta Responsável de Data Inicial */  /* separa Data Inicial de Data Final */  /* Data Inicial e Data Final com DD/MM/AAAA: em telas estreitas a tabela rola de lado */
 .et th{background:var(--s2);padding:7px 9px;text-align:left;font-weight:700;font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--mu)}
 .et td{padding:6px 9px;border-bottom:1px solid var(--bdr);vertical-align:middle}
 .et tr:last-child td{border-bottom:none}
 .et tr.done-row td{background:#F0FDF4}
 .et tr.done-row td:first-child span{text-decoration:line-through;color:var(--mu)}
 .et tr.ov-row td{background:#FFF5F5}
-.et-lb-input{border:1px solid transparent;border-radius:5px;padding:4px 6px;font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;background:transparent;color:var(--txt);width:100%;min-width:140px;outline:none;transition:border-color .15s,background .15s}
+.et-lb-input{border:1px solid transparent;border-radius:5px;padding:4px 6px;font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;background:transparent;color:var(--txt);width:100%;min-width:100px;outline:none;transition:border-color .15s,background .15s}
 .et-lb-input:hover{border-color:var(--bdr);background:var(--bg)}
 .et-lb-input:focus{border-color:var(--blue);background:#fff}
 .et-btn{width:24px;height:24px;border:none;border-radius:5px;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s,opacity .15s;background:transparent;opacity:.5}
@@ -1437,6 +1440,7 @@ body.dark .prio-baixa{background:var(--info-bg);color:var(--info-fg)}
 body.dark .prazo-hoje{background:var(--danger-bg);color:var(--danger-fg);border-color:var(--danger-bd)}
 body.dark .prazo-3d{background:var(--orange-bg);color:var(--orange-fg);border-color:var(--orange-bd)}
 body.dark .prazo-7d{background:var(--warn-bg);color:var(--warn-fg);border-color:var(--warn-bd)}
+body.dark .prazo-15d{background:var(--info-bg);color:var(--info-fg);border-color:var(--info-fg)}
 body.dark .notif-panel{background:var(--s3)}
 body.dark .notif-item.unread{background:var(--info-bg)}
 body.dark .notif-item.read{background:var(--s3)}
@@ -1601,11 +1605,11 @@ body.dark .carga-body{background:var(--s2)}
 .sel-ic-sm .ic{width:14px;height:14px}
 
 /* ═══ NOTIFICAÇÃO DE PRAZO ═══ */
-.prazo-alerta{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:6px;font-size:10.5px;font-weight:700;animation:prazo-pulse 2s ease-in-out infinite}
-.prazo-hoje  {background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5}
-.prazo-3d    {background:#FFF7ED;color:#9A3412;border:1px solid #FDBA74}
-.prazo-7d    {background:#FEFCE8;color:#854D0E;border:1px solid #FDE047}
-@keyframes prazo-pulse{0%,100%{opacity:1}50%{opacity:.7}}
+.prazo-hoje  {background:#FEE2E2;color:#991B1B;border-color:#DC2626}
+.prazo-3d    {background:#FFF7ED;color:#9A3412;border-color:#F97316}
+.prazo-7d    {background:#FEFCE8;color:#854D0E;border-color:#EAB308}
+.prazo-15d   {background:#EFF6FF;color:#1D4ED8;border-color:#93C5FD}
+.prazo-mais  {background:var(--s2);color:var(--mu);border-color:var(--bdr)}
 
 /* ═══ ACESSIBILIDADE — WCAG 2.1 AA ═══ */
 /* Skip link */
@@ -3072,11 +3076,15 @@ function prazoBadge(prazo, sit){
   const du = diasUteisRestantes(prazo);
   const dc = Math.round((new Date(prazo) - new Date()) / 864e5); // dias corridos p/ referência
   if(dc < 0) return ''; // já atrasado — badge de atraso já aparece
-  if(du === 0) return '<span class="prazo-alerta prazo-hoje" aria-live="polite">🚨 Vence hoje</span>';
-  if(du <= 3)  return `<span class="prazo-alerta prazo-3d" aria-live="polite">⚠️ ${du}du</span>`;
-  if(du <= 7)  return `<span class="prazo-alerta prazo-7d">⏰ ${du}du</span>`;
-  if(du <= 15) return `<span class="prazo-alerta" style="background:#EFF6FF;border:1px solid #93C5FD;color:#1D4ED8;font-size:10px;padding:1px 6px;border-radius:10px">📅 ${du}du</span>`;
-  return `<span style="font-size:10px;color:var(--mu);background:var(--s2);border-radius:10px;padding:1px 6px">${du}du</span>`;
+  // Mesmo estilo das etiquetas de prioridade/relevância (prio-badge); a contagem é em dias úteis
+  const badge = (cls, ic, txt) =>
+    `<span class="prio-badge prazo-badge ${cls}" title="Prazo final: ${fd(prazo)} (${du} dia${du===1?'':'s'} út${du===1?'il':'eis'})" aria-label="Prazo final ${txt}">${icL(ic)} ${txt}</span>`;
+  const dias = `${du} dia${du===1?'':'s'}`;
+  if(du === 0) return badge('prazo-hoje', 'triangle-alert', 'Vence hoje');
+  if(du <= 3)  return badge('prazo-3d',   'alarm',          dias);
+  if(du <= 7)  return badge('prazo-7d',   'timer',          dias);
+  if(du <= 15) return badge('prazo-15d',  'calendar-clock', dias);
+  return badge('prazo-mais', 'calendar', dias);
 }
 
 // ── UTILS ──
@@ -6552,7 +6560,7 @@ function stab(n,el){
 
 // ── NOME DO PRODUTO (seleção única) ──
 // Futuro: cada nome de produto vai definir quais Linhas de serviço aparecem no formulário.
-const NOMES_PRODUTO = ['PICV','CURSO ONLINE','BANCO DE QUESTÕES DA AVALIAÇÃO','VÍDEO TUTORIAL','CARTAZ', 'VÍDEO ANIMAÇÃO'];
+const NOMES_PRODUTO = ['PICV','CURSO ONLINE','BANCO DE QUESTÕES DA AVALIAÇÃO','VÍDEO TUTORIAL','CARTAZ', 'VIDEOANIMAÇÃO'];
 // O nome gravado é "NOME - SUFIXO" (ex.: "PICV - ARROZ INTEGRAL"), no próprio campo nome.
 const SEP_SUFIXO = ' - ';
 function _limparSufixo(v){
@@ -6885,7 +6893,7 @@ function _efDuHtml(e, i){
             : `title="Dias úteis de ${fd(e.dataInicial)} até a data final, contando os dois dias. Altere para recalcular a Data Final."`;
   return `<input type="number" class="fi ii" id="ef_du_inp_${i}" min="1" step="1" value="${d ?? ''}" placeholder="—"
     onchange="_efSetDur(${i},this.value)" ${dis} aria-label="Duração em dias úteis de ${esc(e.lb||'')}"
-    style="width:58px;padding:5px 4px;font-size:11.5px;text-align:center">`;
+    style="width:48px;padding:5px 4px;font-size:11.5px;text-align:center">`;
 }
 function _efDuUpd(i){
   const el = document.getElementById('ef_du_'+i);
@@ -7232,11 +7240,11 @@ function _renderEF(){
         </th>
         <th style="width:28px">#</th>
         <th>Etapa</th>
-        <th style="width:1%;white-space:nowrap">Responsável</th>
-        <th style="width:135px">Data Inicial</th>
-        <th style="width:185px">Data Final</th>
+        <th class="ef-resp" style="width:1%;white-space:nowrap">Responsável</th>
+        <th class="ef-dt-th" style="width:190px">Data Inicial</th>
+        <th class="ef-dt-th" style="width:190px">Data Final</th>
         <th style="width:1%;white-space:nowrap;text-align:center" title="Dias úteis da data inicial até a data final (contando os dois dias). Altere para recalcular a Data Final.">Dias úteis</th>
-        <th style="width:72px;text-align:center">Ações</th>
+        <th style="width:44px;text-align:center" title="Ações">Ações</th>
       </tr></thead>
       <tbody>
         ${_efEtapas.map((e,i) => `<tr class="ef-drag-row"
@@ -7247,42 +7255,63 @@ function _renderEF(){
           <td style="color:var(--mu);font-size:11px;text-align:center"><span class="ef-drag-handle" draggable="true" ondragstart="_efDragStart(event,${i})" title="Arraste para reordenar" aria-label="Arraste para reordenar"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></span></td>
           <td>
             <input class="et-lb-input" id="ef_lb_${i}" value="${(e.lb||'').replace(/"/g,'&quot;')}"
-              placeholder="Nome da etapa" title="Clique para editar o nome">
+              placeholder="Nome da etapa" title="${esc(e.lb||'')}${e.lb?' — ':''}clique para editar o nome">
           </td>
-          <td>
+          <td class="ef-resp">
             <div class="sel-ic-wrap">
               <span class="sel-ic sel-ic-sm" id="er_ic_${i}" aria-hidden="true">${_respIcHtml(e.r)}</span>
-              <select class="iis" id="er${i}" style="width:auto;min-width:110px" onchange="_respIcUpd(${i})">
+              <select class="iis" id="er${i}" style="width:auto;min-width:100px" onchange="_respIcUpd(${i})">
               ${_efRespOpts(e.r)}
               </select>
             </div>
           </td>
-          <td>
-            <input class="fi ii" type="date" id="ef_ini_${i}" value="${e.dataInicial||''}" onchange="_efEtapas[${i}].dataInicial=this.value||null;_efDuUpd(${i});_efResumoUpd()"
-              aria-label="Data inicial de ${esc(e.lb||'')}" style="width:100%;padding:5px 4px;font-size:11.5px">
+          <td class="ef-dt">
+            <div style="display:flex;gap:4px">
+              ${e.dataInicial
+                ? `<input class="fi ii" type="number" id="ei_${i}_d" placeholder="DD" min="1" max="31" aria-label="Dia da data inicial de ${esc(e.lb||'')}"
+                    value="${parseInt(e.dataInicial.split('-')[2])}" style="width:38px;padding:5px 3px;font-size:11.5px" onchange="_efOnChangeIni(${i})">
+                  <input class="fi ii" type="number" id="ei_${i}_m" placeholder="MM" min="1" max="12" aria-label="Mês da data inicial de ${esc(e.lb||'')}"
+                    value="${parseInt(e.dataInicial.split('-')[1])}" style="width:38px;padding:5px 3px;font-size:11.5px" onchange="_efOnChangeIni(${i})">
+                  <input class="fi ii" type="number" id="ei_${i}_a" placeholder="AAAA" min="2020" max="2099" aria-label="Ano da data inicial de ${esc(e.lb||'')}"
+                    value="${parseInt(e.dataInicial.split('-')[0])}" style="width:54px;padding:5px 3px;font-size:11.5px" onchange="_efOnChangeIni(${i})">
+                  <button type="button" class="mcal-btn sm" title="Abrir calendário" aria-label="Abrir calendário" onclick="_abrirMcalTriplet('ei_${i}')"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button>`
+                : `<span class="ef-a-definir" id="ef_ini_def_${i}" onclick="abrirInputIni(${i})"
+                    style="font-size:11.5px;color:#94A3B8;font-style:italic;cursor:pointer;padding:5px 8px;border:1px dashed #CBD5E1;border-radius:6px;white-space:nowrap"
+                    title="Clique para definir a data">a definir</span>
+                  <div id="ef_inp_ini_${i}" style="display:none;gap:3px;align-items:center">
+                    <input class="fi ii" type="number" id="ei_${i}_d" placeholder="DD" min="1" max="31" aria-label="Dia da data inicial de ${esc(e.lb||'')}"
+                      style="width:38px;padding:5px 3px;font-size:11.5px" onchange="_efOnChangeIni(${i})" onblur="_efOnChangeIni(${i})">
+                    <input class="fi ii" type="number" id="ei_${i}_m" placeholder="MM" min="1" max="12" aria-label="Mês da data inicial de ${esc(e.lb||'')}"
+                      style="width:38px;padding:5px 3px;font-size:11.5px" onchange="_efOnChangeIni(${i})" onblur="_efOnChangeIni(${i})">
+                    <input class="fi ii" type="number" id="ei_${i}_a" placeholder="AAAA" min="2020" max="2099" aria-label="Ano da data inicial de ${esc(e.lb||'')}"
+                      style="width:54px;padding:5px 3px;font-size:11.5px" onchange="_efOnChangeIni(${i})" onblur="_efOnChangeIni(${i})">
+                    <button type="button" class="mcal-btn sm" title="Abrir calendário" aria-label="Abrir calendário" onclick="_abrirMcalTriplet('ei_${i}')"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button>
+                  </div>`
+              }
+            </div>
           </td>
-          <td>
-            <div style="display:flex;gap:3px">
+          <td class="ef-dt">
+            <div style="display:flex;gap:4px">
               ${ETAPAS_SEM_PRAZO_AUTO.has(e.lb)
                 ? `<span style="font-size:11px;color:#CBD5E1;font-style:italic">sem data definida</span>`
                 : e.prazo
                   ? `<input class="fi ii" type="number" id="ep_d_${i}" placeholder="DD" min="1" max="31"
-                      value="${parseInt(e.prazo.split('-')[2])}" style="width:48px;padding:5px 4px;font-size:11.5px" onchange="_efOnChangePrazo(${i})">
+                      value="${parseInt(e.prazo.split('-')[2])}" style="width:38px;padding:5px 3px;font-size:11.5px" onchange="_efOnChangePrazo(${i})">
                     <input class="fi ii" type="number" id="ep_m_${i}" placeholder="MM" min="1" max="12"
-                      value="${parseInt(e.prazo.split('-')[1])}" style="width:48px;padding:5px 4px;font-size:11.5px" onchange="_efOnChangePrazo(${i})">
+                      value="${parseInt(e.prazo.split('-')[1])}" style="width:38px;padding:5px 3px;font-size:11.5px" onchange="_efOnChangePrazo(${i})">
                     <input class="fi ii" type="number" id="ep_a_${i}" placeholder="AAAA" min="2020" max="2099"
-                      value="${parseInt(e.prazo.split('-')[0])}" style="width:60px;padding:5px 4px;font-size:11.5px" onchange="_efOnChangePrazo(${i})">
+                      value="${parseInt(e.prazo.split('-')[0])}" style="width:54px;padding:5px 3px;font-size:11.5px" onchange="_efOnChangePrazo(${i})">
                     <button type="button" class="mcal-btn sm" title="Abrir calendário" aria-label="Abrir calendário" onclick="_abrirMcalTriplet('ep_${i}')"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button>`
                   : `<span class="ef-a-definir" onclick="abrirInputPrazo(${i})"
                       style="font-size:11.5px;color:#94A3B8;font-style:italic;cursor:pointer;padding:5px 8px;border:1px dashed #CBD5E1;border-radius:6px;white-space:nowrap"
                       title="Clique para definir a data">a definir</span>
                     <div id="ef_inp_prazo_${i}" style="display:none;gap:3px;align-items:center">
                       <input class="fi ii" type="number" id="ep_d_${i}" placeholder="DD" min="1" max="31"
-                        style="width:48px;padding:5px 4px;font-size:11.5px" onblur="_efOnChangePrazo(${i})">
+                        style="width:38px;padding:5px 3px;font-size:11.5px" onblur="_efOnChangePrazo(${i})">
                       <input class="fi ii" type="number" id="ep_m_${i}" placeholder="MM" min="1" max="12"
-                        style="width:48px;padding:5px 4px;font-size:11.5px" onblur="_efOnChangePrazo(${i})">
+                        style="width:38px;padding:5px 3px;font-size:11.5px" onblur="_efOnChangePrazo(${i})">
                       <input class="fi ii" type="number" id="ep_a_${i}" placeholder="AAAA" min="2020" max="2099"
-                        style="width:60px;padding:5px 4px;font-size:11.5px" onblur="_efOnChangePrazo(${i})">
+                        style="width:54px;padding:5px 3px;font-size:11.5px" onblur="_efOnChangePrazo(${i})">
                       <button type="button" class="mcal-btn sm" title="Abrir calendário" aria-label="Abrir calendário" onclick="_abrirMcalTriplet('ep_${i}')"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button>
                     </div>`
               }
@@ -7311,6 +7340,33 @@ function _renderEF(){
 
 // Lê estado atual dos inputs para _efEtapas antes de operar
 // Cascata de datas no formulário de criação/edição
+// ── DATA INICIAL DA ETAPA (mesmo modo da Data Final: DD/MM/AAAA + calendário) ──
+function abrirInputIni(i){
+  const span = document.getElementById('ef_ini_def_'+i);
+  const inp  = document.getElementById('ef_inp_ini_'+i);
+  if(span) span.style.display='none';
+  if(inp){ inp.style.display='flex'; document.getElementById('ei_'+i+'_d')?.focus(); }
+}
+// Grava a data inicial assim que os 3 campos formam uma data válida.
+// Todos vazios e o foco saiu do grupo → volta para "a definir".
+function _efOnChangeIni(i){
+  const els = ['d','m','a'].map(k => document.getElementById('ei_'+i+'_'+k));
+  const [dv, mv, av] = els.map(el => el?.value?.trim() || '');
+  const e = _efEtapas[i]; if(!e) return;
+  if(dv && mv && av){
+    const iso = dma2iso(dv, mv, av);
+    if(!iso){ showToast('⚠️ Data inicial inválida'); return; }
+    if(iso !== e.dataInicial){ e.dataInicial = iso; _efDuUpd(i); _efResumoUpd(); }
+    return;
+  }
+  setTimeout(() => {
+    if(_mcalState && _mcalState.trigger?.getAttribute?.('onclick')?.includes(`_abrirMcalTriplet('ei_${i}')`)) return;
+    const foco = document.activeElement;
+    if(els.includes(foco) || foco?.getAttribute?.('onclick')?.includes(`_abrirMcalTriplet('ei_${i}')`)) return;
+    if(els.every(el => !el?.value?.trim())){ e.dataInicial = null; _renderEF(); }
+  }, 150);
+}
+
 function abrirInputPrazo(i){
   const span = document.querySelector(`.ef-a-definir[onclick="abrirInputPrazo(${i})"]`);
   const inp  = document.getElementById('ef_inp_prazo_'+i);
@@ -7410,13 +7466,17 @@ function _efSync(){
     const novoPrazo = camposExistem
       ? (dma2iso(dEl.value, mEl.value, aEl.value) || null)
       : e.prazo || null;
-    const iniEl = document.getElementById('ef_ini_'+i);
+    const [iD, iM, iA] = ['d','m','a'].map(k => document.getElementById('ei_'+i+'_'+k));
+    // Campos à mostra: vale o que está neles (data incompleta/inválida → mantém a anterior). "a definir": mantém.
+    const iniDoForm = (iD && iM && iA && iD.value && iM.value && iA.value) ? (dma2iso(iD.value, iM.value, iA.value) || e.dataInicial || null)
+                    : (iD && iM && iA && !iD.value && !iM.value && !iA.value && iD.offsetParent) ? null
+                    : (e.dataInicial || null);
     return {
       ...e,
       lb: document.getElementById('ef_lb_'+i)?.value.trim() || e.lb,
       r:  document.getElementById('er'+i)?.value || e.r,
       prazo: novoPrazo,
-      dataInicial: iniEl ? (iniEl.value || null) : (e.dataInicial || null),
+      dataInicial: iniDoForm,
       _prazoAntes: e._prazoAntes !== undefined ? e._prazoAntes : novoPrazo,
     };
   });
