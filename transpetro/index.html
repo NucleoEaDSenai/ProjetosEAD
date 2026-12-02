@@ -1437,6 +1437,7 @@ body.dark .prio-baixa{background:var(--info-bg);color:var(--info-fg)}
 body.dark .prazo-hoje{background:var(--danger-bg);color:var(--danger-fg);border-color:var(--danger-bd)}
 body.dark .prazo-3d{background:var(--orange-bg);color:var(--orange-fg);border-color:var(--orange-bd)}
 body.dark .prazo-7d{background:var(--warn-bg);color:var(--warn-fg);border-color:var(--warn-bd)}
+body.dark .prazo-15d{background:var(--info-bg);color:var(--info-fg);border-color:var(--info-fg)}
 body.dark .notif-panel{background:var(--s3)}
 body.dark .notif-item.unread{background:var(--info-bg)}
 body.dark .notif-item.read{background:var(--s3)}
@@ -1601,11 +1602,11 @@ body.dark .carga-body{background:var(--s2)}
 .sel-ic-sm .ic{width:14px;height:14px}
 
 /* ═══ NOTIFICAÇÃO DE PRAZO ═══ */
-.prazo-alerta{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:6px;font-size:10.5px;font-weight:700;animation:prazo-pulse 2s ease-in-out infinite}
-.prazo-hoje  {background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5}
-.prazo-3d    {background:#FFF7ED;color:#9A3412;border:1px solid #FDBA74}
-.prazo-7d    {background:#FEFCE8;color:#854D0E;border:1px solid #FDE047}
-@keyframes prazo-pulse{0%,100%{opacity:1}50%{opacity:.7}}
+.prazo-hoje  {background:#FEE2E2;color:#991B1B;border-color:#DC2626}
+.prazo-3d    {background:#FFF7ED;color:#9A3412;border-color:#F97316}
+.prazo-7d    {background:#FEFCE8;color:#854D0E;border-color:#EAB308}
+.prazo-15d   {background:#EFF6FF;color:#1D4ED8;border-color:#93C5FD}
+.prazo-mais  {background:var(--s2);color:var(--mu);border-color:var(--bdr)}
 
 /* ═══ ACESSIBILIDADE — WCAG 2.1 AA ═══ */
 /* Skip link */
@@ -3072,11 +3073,15 @@ function prazoBadge(prazo, sit){
   const du = diasUteisRestantes(prazo);
   const dc = Math.round((new Date(prazo) - new Date()) / 864e5); // dias corridos p/ referência
   if(dc < 0) return ''; // já atrasado — badge de atraso já aparece
-  if(du === 0) return '<span class="prazo-alerta prazo-hoje" aria-live="polite">🚨 Vence hoje</span>';
-  if(du <= 3)  return `<span class="prazo-alerta prazo-3d" aria-live="polite">⚠️ ${du}du</span>`;
-  if(du <= 7)  return `<span class="prazo-alerta prazo-7d">⏰ ${du}du</span>`;
-  if(du <= 15) return `<span class="prazo-alerta" style="background:#EFF6FF;border:1px solid #93C5FD;color:#1D4ED8;font-size:10px;padding:1px 6px;border-radius:10px">📅 ${du}du</span>`;
-  return `<span style="font-size:10px;color:var(--mu);background:var(--s2);border-radius:10px;padding:1px 6px">${du}du</span>`;
+  // Mesmo estilo das etiquetas de prioridade/relevância (prio-badge); a contagem é em dias úteis
+  const badge = (cls, ic, txt) =>
+    `<span class="prio-badge prazo-badge ${cls}" title="Prazo final: ${fd(prazo)} (${du} dia${du===1?'':'s'} út${du===1?'il':'eis'})" aria-label="Prazo final ${txt}">${icL(ic)} ${txt}</span>`;
+  const dias = `${du} dia${du===1?'':'s'}`;
+  if(du === 0) return badge('prazo-hoje', 'triangle-alert', 'Vence hoje');
+  if(du <= 3)  return badge('prazo-3d',   'alarm',          dias);
+  if(du <= 7)  return badge('prazo-7d',   'timer',          dias);
+  if(du <= 15) return badge('prazo-15d',  'calendar-clock', dias);
+  return badge('prazo-mais', 'calendar', dias);
 }
 
 // ── UTILS ──
