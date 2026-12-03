@@ -291,6 +291,7 @@ body.dark #respChips .resp-chip.sel{color:#0F1115}
 .et{width:100%;border-collapse:collapse;font-size:12px}
 #etapasForm{overflow-x:auto}
 .et td.ef-dt,.et th.ef-dt-th{padding-right:11px}
+.et td.ef-du,.et th.ef-du{padding-right:9px}
 .et td.ef-resp,.et th.ef-resp{padding-right:24px}  /* afasta Responsável de Data Inicial */  /* separa Data Inicial de Data Final */  /* Data Inicial e Data Final com DD/MM/AAAA: em telas estreitas a tabela rola de lado */
 .et th{background:var(--s2);padding:7px 9px;text-align:left;font-weight:700;font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--mu)}
 .et td{padding:6px 9px;border-bottom:1px solid var(--bdr);vertical-align:middle}
@@ -5526,16 +5527,16 @@ function openDet(id, opts){
       </td>
       <!-- Datas só para visualizar: a edição fica em Editar → Datas & Prazos -->
       <td style="white-space:nowrap;font-size:11.5px;color:${e.dataInicial?'var(--txt)':'#94A3B8'}">${e.dataInicial?fd(e.dataInicial):'—'}</td>
+      <td style="text-align:center">
+        <input type="number" class="ii" min="1" step="1" value="${_duracaoEtapaDU(e)||''}" placeholder="—"
+          onchange="setEDur(${id},${i},this.value)" ${e.dataInicial?'':'disabled title="Defina a data inicial em Editar → Datas & Prazos"'}
+          aria-label="Duração em dias úteis de ${esc(e.lb)}" style="padding:3px 5px;font-size:11px;width:58px;text-align:center">
+      </td>
       <td style="white-space:nowrap">
         ${ETAPAS_SEM_PRAZO_AUTO.has(e.lb)
           ? '<i style="color:#CBD5E1;font-size:11px">sem data definida</i>'
           : `<span style="font-size:11.5px;color:${e.prazo?'var(--txt)':'#94A3B8'};font-style:${e.prazo?'normal':'italic'}">${e.prazo?fd(e.prazo):'a definir'}</span>`
         }
-      </td>
-      <td style="text-align:center">
-        <input type="number" class="ii" min="1" step="1" value="${_duracaoEtapaDU(e)||''}" placeholder="—"
-          onchange="setEDur(${id},${i},this.value)" ${e.dataInicial?'':'disabled title="Defina a data inicial em Editar → Datas & Prazos"'}
-          aria-label="Duração em dias úteis de ${esc(e.lb)}" style="padding:3px 5px;font-size:11px;width:58px;text-align:center">
       </td>
       <td style="white-space:nowrap;color:var(--green)">${fd(e.fim)||'—'}</td>
       <td>${sitEtapa(e,p)}</td>
@@ -5600,7 +5601,7 @@ function openDet(id, opts){
       <span style="font-weight:400;font-size:11px;color:var(--mu);margin-left:8px">Marque ✓ para concluir · Ajuste responsável e prazo por etapa</span>
     </div>
     <div style="overflow-x:auto">
-    <table class="et"><thead><tr><th>Atividade</th><th>Responsável</th><th>Data Inicial</th><th>Data Final</th><th title="Dias úteis da data inicial até a data final (contando os dois dias)">Duração - Dias Úteis</th><th>Término Real</th><th>Situação</th><th>Observação</th></tr></thead>
+    <table class="et"><thead><tr><th>Atividade</th><th>Responsável</th><th>Data Inicial</th><th title="Dias úteis da data inicial até a data final (contando os dois dias)">Duração - Dias Úteis</th><th>Data Final</th><th>Término Real</th><th>Situação</th><th>Observação</th></tr></thead>
     <tbody>${eRows}</tbody></table></div>
     <div class="coments-area">
       ${(p.medicaoItens||[]).length ? `
@@ -7243,8 +7244,8 @@ function _renderEF(){
         <th>Etapa</th>
         <th class="ef-resp" style="width:1%;white-space:nowrap">Responsável</th>
         <th class="ef-dt-th" style="width:190px">Data Inicial</th>
+        <th class="ef-du" style="width:1%;white-space:nowrap;text-align:center" title="Dias úteis da data inicial até a data final (contando os dois dias). Altere para recalcular a Data Final.">Dias úteis</th>
         <th class="ef-dt-th" style="width:190px">Data Final</th>
-        <th style="width:1%;white-space:nowrap;text-align:center" title="Dias úteis da data inicial até a data final (contando os dois dias). Altere para recalcular a Data Final.">Dias úteis</th>
         <th style="width:44px;text-align:center" title="Ações">Ações</th>
       </tr></thead>
       <tbody>
@@ -7291,6 +7292,7 @@ function _renderEF(){
               }
             </div>
           </td>
+          <td class="ef-du" style="text-align:center" id="ef_du_${i}">${_efDuHtml(e, i)}</td>
           <td class="ef-dt">
             <div style="display:flex;gap:4px">
               ${ETAPAS_SEM_PRAZO_AUTO.has(e.lb)
@@ -7318,7 +7320,6 @@ function _renderEF(){
               }
             </div>
           </td>
-          <td style="text-align:center" id="ef_du_${i}">${_efDuHtml(e, i)}</td>
           <td>
             <div style="display:flex;align-items:center;justify-content:center;gap:2px">
               <button type="button" class="et-btn et-btn-del" onclick="_efDel(${i})"
