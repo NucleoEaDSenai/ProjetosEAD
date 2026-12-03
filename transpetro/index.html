@@ -5545,10 +5545,10 @@ function openDet(id, opts){
                style="width:100%;font-size:11.5px;padding:4px 7px"
                onchange="setEObs(${id},${i},this.value)"
                title="Observação livre para esta etapa">`
-          : `${e.done && e.r!=='cl' && e.prazo && e.fim && new Date(e.prazo)<new Date(e.fim)
+          : `${e.done && e.prazo && e.fim && new Date(e.prazo)<new Date(e.fim)
                 ? e.atrasoMotivo
                 ? `<span class="obs-msg danger" title="${esc(e.atrasoMotivo)}">${icL('triangle-alert')} ${esc(e.atrasoMotivo.length>38?e.atrasoMotivo.slice(0,36)+'…':e.atrasoMotivo)}</span>`
-                : `<span class="obs-msg mu">${icL('info')} sem motivo registrado</span>`
+                : e.r!=='cl' ? `<span class="obs-msg mu">${icL('info')} sem motivo registrado</span>` : ''
               : ''
             }
             ${e.r==='cl' && !e.done && e.prazo
@@ -6255,10 +6255,10 @@ function toggleE(pid,idx){
   fbSalvarProjeto(p);
   renderAll();
 
-  // Etapa da equipe concluída com atraso → abrir modal de motivo
+  // Etapa concluída com atraso (da equipe ou do cliente) → abrir modal de motivo
   const _mh=new Date();_mh.setHours(0,0,0,0);
   const _mp=e.prazo?new Date(e.prazo+'T00:00:00'):null;
-  if(e.done && e.r!=='cl' && _mp && _mp<_mh && !ETAPAS_SEM_PRAZO_AUTO.has(e.lb)){
+  if(e.done && _mp && _mp<_mh && !ETAPAS_SEM_PRAZO_AUTO.has(e.lb)){
     _motivoPid=pid; _motivoIdx=idx;
     const d=Math.round((_mh-_mp)/(864e5));
     document.getElementById('motivoDesc').textContent=
