@@ -1156,6 +1156,14 @@ body.dark .tenant-item.current{background:rgba(34,197,94,.12)}
 .det-resp-row{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
 .det-resp-ic{display:inline-flex;flex-shrink:0}
 .det-resp-ic .ic{width:15px;height:15px}
+/* Responsáveis da atividade no detalhe do card (só leitura): caixinhas empilhadas, todas da largura da maior */
+.det-resp-lista{display:inline-flex;flex-direction:column;gap:3px;vertical-align:middle}
+.det-resp-box{display:flex;align-items:center;gap:5px;border:1px solid var(--bdr);background:var(--s2);border-radius:6px;padding:3px 8px 3px 6px;font-size:11.5px;white-space:nowrap;color:var(--txt)}
+/* Responsáveis adicionais no formulário (Editar → Datas & Prazos) */
+.ef-rx{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:3px}
+.ef-rx-chip{display:inline-flex;align-items:center;gap:3px;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:1px 4px 1px 7px;font-size:10.5px;white-space:nowrap}
+.ef-rx-chip button{background:none;border:none;cursor:pointer;color:var(--mu);font-size:12px;padding:0 2px;line-height:1}
+.ef-rx-chip button:hover{color:var(--danger,#DC2626)}
 .det-proj-ic .ic{color:#CA8A04;fill:#FDE047;width:13px;height:13px;vertical-align:-2px}
 .badge-medicao-ok{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;background:#DCFCE7;color:#15803D;font-size:11px;font-weight:700}
 .badge-medicao-pend{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;background:#FEF9C3;color:#854D0E;font-size:11px;font-weight:700}
@@ -5521,10 +5529,7 @@ function openDet(id, opts){
         <span class="et-nome">${esc(e.lb)}</span>
       </div></td>
       <td>
-        <span class="det-resp-row">${detRespIcone(e.r)}<select class="iis" onchange="setER(${id},${i},this.value)" aria-label="Responsável de ${esc(e.lb)}">
-          ${detRespOpts(p.resps||[], e.r)}
-        </select></span>
-        ${_etapaRespExtrasHtml(p, e, i)}
+        ${_etapaRespLeituraHtml(e)}
       </td>
       <!-- Datas só para visualizar: a edição fica em Editar → Datas & Prazos -->
       <td style="white-space:nowrap;font-size:11.5px;color:${e.dataInicial?'var(--txt)':'#94A3B8'}">${e.dataInicial?fd(e.dataInicial):'—'}</td>
@@ -5599,7 +5604,7 @@ function openDet(id, opts){
     <hr class="dv">
     <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:13px;margin-bottom:9px">
       Atividades de Desenvolvimento
-      <span style="font-weight:400;font-size:11px;color:var(--mu);margin-left:8px">Marque ✓ para concluir · Ajuste responsável e prazo por etapa</span>
+      <span style="font-weight:400;font-size:11px;color:var(--mu);margin-left:8px">Marque ✓ para concluir · Responsáveis e datas são alterados em Editar</span>
     </div>
     <div style="overflow-x:auto">
     <table class="et"><thead><tr><th class="et-num">#</th><th>Atividade</th><th>Responsável</th><th>Data Inicial</th><th title="Dias úteis da data inicial até a data final (contando os dois dias)">Duração - Dias Úteis</th><th>Data Final</th><th>Término Real</th><th>Situação</th><th>Observação</th></tr></thead>
@@ -6402,21 +6407,6 @@ function detRespIcone(r){
   if(r === 'eq' || !r) return '<span class="det-resp-ic" style="color:#003DA5" title="Equipe">' + icL('users') + '</span>';
   return '<span class="det-resp-ic" style="color:#7C3AED" title="Pessoa da equipe">' + icL('user') + '</span>';
 }
-function detRespOpts(resps, valorAtual){
-  const opts = [];
-  if(resps.length > 0){
-    resps.forEach(nome => {
-      const sel = (valorAtual === nome) ? 'selected' : '';
-      opts.push(`<option value="${nome}" ${sel}>${nome}</option>`);
-    });
-  } else {
-    const sel = (valorAtual === 'eq' || !valorAtual) ? 'selected' : '';
-    opts.push(`<option value="eq" ${sel}>Equipe</option>`);
-  }
-  const selCl = (valorAtual === 'cl') ? 'selected' : '';
-  opts.push(`<option value="cl" ${selCl}>Cliente</option>`);
-  return opts.join('');
-}
 
 // Gera HTML do bloco de escopo sem template literals aninhados
 function _buildEscopoHtml(p){
@@ -6500,43 +6490,13 @@ function _respEtapaTxt(e){
   if(e?.r==='cl') return nomes.length ? 'Cliente + ' + nomes.join(', ') : 'Cliente';
   return nomes.length ? nomes.join(', ') : 'Equipe';
 }
-function _etapaRespExtrasHtml(p, e, i){
-  const extras = (e.rExtras||[]).filter(n => n !== e.r);
-  const disponiveis = (p.resps||[]).filter(n => n !== e.r && !extras.includes(n));
-  const chips = extras.map(n => `<span style="display:inline-flex;align-items:center;gap:3px;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:1px 4px 1px 7px;font-size:10.5px;margin:2px 3px 0 0"><span style="color:#7C3AED;display:inline-flex">${icL('user')}</span>${esc(n)}<button type="button" onclick="remERx(${p.id},${i},'${esc(n).replace(/'/g,"\\'")}')" title="Remover ${esc(n)} desta etapa" aria-label="Remover ${esc(n)}" style="background:none;border:none;cursor:pointer;color:var(--mu);font-size:11px;padding:0 2px;line-height:1">×</button></span>`).join('');
-  const add = disponiveis.length
-    ? `<span class="det-resp-row" style="margin-top:3px"><span class="det-resp-ic" style="color:#7C3AED">${icL('plus')}</span><select class="iis" style="font-size:10.5px;color:var(--mu)" onchange="if(this.value)addERx(${p.id},${i},this.value)" aria-label="Adicionar responsável">
-         <option value="">Adicionar responsável</option>
-         ${disponiveis.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}
-       </select></span>`
-    : '';
-  return (chips ? `<div style="margin-top:2px">${chips}</div>` : '') + add;
-}
-function addERx(pid,idx,nome){
-  const p=DB.find(x=>x.id===pid);if(!p)return;
-  const e=p.etapas[idx]; if(!e||!nome) return;
-  e.rExtras = [...new Set([...(e.rExtras||[]), nome])].filter(n => n !== e.r);
-  registrarHistorico(p, 'alterou responsável', `"${e.lb}": adicionou ${nome}`);
-  fbSalvarProjeto(p);renderAll();openDet(pid);
-}
-function remERx(pid,idx,nome){
-  const p=DB.find(x=>x.id===pid);if(!p)return;
-  const e=p.etapas[idx]; if(!e) return;
-  e.rExtras = (e.rExtras||[]).filter(n => n !== nome);
-  registrarHistorico(p, 'alterou responsável', `"${e.lb}": removeu ${nome}`);
-  fbSalvarProjeto(p);renderAll();openDet(pid);
-}
-
-function setER(pid,idx,v){
-  const p=DB.find(x=>x.id===pid);if(!p)return;
-  const rAnt = p.etapas[idx].r;
-  p.etapas[idx].r=v;
-  // quem virou principal sai da lista de adicionais
-  if(p.etapas[idx].rExtras) p.etapas[idx].rExtras = p.etapas[idx].rExtras.filter(n => n !== v);
-  const fmt = r => r==='cl'?'Cliente':r==='eq'?'Equipe':r;
-  if(rAnt !== v)
-    registrarHistorico(p, 'alterou responsável', `"${p.etapas[idx].lb}": "${fmt(rAnt)}" → "${fmt(v)}"`);
-  fbSalvarProjeto(p);renderAll();openDet(pid);
+// Responsáveis da atividade no detalhe do card, só leitura (a troca fica em Editar → Datas & Prazos).
+// Principal primeiro, depois os adicionais; caixinhas alinhadas e do mesmo tamanho.
+function _etapaRespLeituraHtml(e){
+  const principal = e.r==='cl' ? 'Cliente' : (!e.r || e.r==='eq') ? 'Equipe' : e.r;
+  const extras = (e.rExtras||[]).filter(n => n && n !== e.r);
+  const box = (ic, nome) => `<span class="det-resp-box">${ic}<span>${esc(nome)}</span></span>`;
+  return `<span class="det-resp-lista">${box(detRespIcone(e.r), principal)}${extras.map(n => box(detRespIcone(n), n)).join('')}</span>`;
 }
 
 // ── CANCELAR ──
@@ -7181,6 +7141,38 @@ function _respIcHtml(v){
 function _respIcUpd(i){
   const sel = document.getElementById('er'+i), ic = document.getElementById('er_ic_'+i);
   if(sel && ic) ic.innerHTML = _respIcHtml(sel.value);
+  _efExtrasUpd(i);   // quem virou principal sai das opções de adicional
+}
+
+// ── Responsáveis adicionais da etapa no formulário (e.rExtras) ──
+function _efPrincipal(i){ return document.getElementById('er'+i)?.value || _efEtapas[i]?.r || 'eq'; }
+function _efExtrasHtml(i){
+  const e = _efEtapas[i]; if(!e) return '';
+  const principal = _efPrincipal(i);
+  const extras = (e.rExtras||[]).filter(n => n && n !== principal);
+  const disp = getSelectedResps().filter(n => n !== principal && !extras.includes(n));
+  const chips = extras.map((n,k) => `<span class="ef-rx-chip"><span style="color:#7C3AED;display:inline-flex">${icL('user')}</span>${esc(n)}<button type="button" onclick="_efRemExtra(${i},${k})" title="Remover ${esc(n)} desta etapa" aria-label="Remover ${esc(n)}">×</button></span>`).join('');
+  const add = disp.length
+    ? `<select class="iis" style="font-size:10.5px;color:var(--mu);width:auto" onchange="if(this.value)_efAddExtra(${i},this.value)" aria-label="Adicionar responsável à etapa ${esc(e.lb||'')}">
+         <option value="">+ Adicionar responsável</option>
+         ${disp.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+       </select>`
+    : '';
+  return chips + add;
+}
+function _efExtrasUpd(i){ const el = document.getElementById('er_x_'+i); if(el) el.innerHTML = _efExtrasHtml(i); }
+function _efAddExtra(i, nome){
+  const e = _efEtapas[i]; if(!e || !nome) return;
+  e.rExtras = [...new Set([...(e.rExtras||[]), nome])];
+  _efExtrasUpd(i);
+}
+function _efRemExtra(i, k){
+  const e = _efEtapas[i]; if(!e) return;
+  const principal = _efPrincipal(i);
+  const visiveis = (e.rExtras||[]).filter(n => n && n !== principal);
+  const nome = visiveis[k];
+  e.rExtras = (e.rExtras||[]).filter(n => n !== nome);
+  _efExtrasUpd(i);
 }
 
 // Cor da linha da etapa conforme o status: concluída (verde), atrasada (vermelho) ou em andamento (sem cor).
@@ -7277,6 +7269,7 @@ function _renderEF(){
               ${_efRespOpts(e.r)}
               </select>
             </div>
+            <div class="ef-rx" id="er_x_${i}">${_efExtrasHtml(i)}</div>
           </td>
           <td class="ef-dt">
             <div style="display:flex;gap:4px">
@@ -7638,7 +7631,7 @@ function getEtapasDoForm(projAnterior){
       done:  (e.done !== undefined ? e.done : ant.done) || false,
       atrasoMotivo: (e.atrasoMotivo !== undefined ? e.atrasoMotivo : ant.atrasoMotivo) || null,
       diasCl: (e.diasCl !== undefined ? e.diasCl : ant.diasCl) || null,
-      rExtras: (e.rExtras !== undefined ? e.rExtras : ant.rExtras) || [],   // responsáveis adicionais da etapa
+      rExtras: ((e.rExtras !== undefined ? e.rExtras : ant.rExtras) || []).filter(n => n && n !== (e.r||'eq')),   // responsáveis adicionais da etapa
       dataInicial: (e.dataInicial !== undefined ? e.dataInicial : ant.dataInicial) || null,  // data inicial informada no card
     };
   });
@@ -8206,6 +8199,10 @@ async function salvar(){
         diffs.push(`Data inicial "${en.lb}": "${fd(ea.dataInicial)||'—'}" → "${fd(en.dataInicial)||'—'}"`);
       if((ea.r||'') !== (en.r||''))
         diffs.push(`Resp. "${en.lb}": "${ea.r==='cl'?'Cliente':ea.r==='eq'?'Equipe':ea.r}" → "${en.r==='cl'?'Cliente':en.r==='eq'?'Equipe':en.r}"`);
+      const xa = (ea.rExtras||[]).filter(n => n !== en.r), xn = en.rExtras||[];
+      const xAdd = xn.filter(n => !xa.includes(n)), xRem = xa.filter(n => !xn.includes(n));
+      if(xAdd.length) diffs.push(`Resp. adicional "${en.lb}": adicionou ${xAdd.join(', ')}`);
+      if(xRem.length) diffs.push(`Resp. adicional "${en.lb}": removeu ${xRem.join(', ')}`);
     });
     const desc = diffs.length > 0 ? diffs.join(' · ') : 'Projeto editado';
     registrarHistorico(proj, 'editou', desc);
