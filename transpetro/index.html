@@ -5512,9 +5512,7 @@ function openDet(id, opts){
   const{eq,cl}=delInf(p);
   const eRows=(p.etapas||[]).map((e,i)=>{
     const isCl=e.r==='cl';
-    const _rh=new Date();_rh.setHours(0,0,0,0);const _rp=new Date(e.prazo+'T00:00:00');
-    const _isentaAtraso = ETAPAS_SEM_PRAZO_AUTO.has(e.lb);
-    const rowCls=e.done?'done-row':(!e.done&&e.prazo&&_rp<_rh&&!_isentaAtraso?'ov-row':'');
+    const rowCls=_etapaStatusCls(e);
     return`<tr class="${rowCls}">
       <td><div style="display:flex;align-items:center;gap:6px">
         <div class="chk ${e.done?'done':isCl&&!e.done&&!ETAPAS_SEM_PRAZO_AUTO.has(e.lb)?'cwait':''}" onclick="toggleE(${id},${i})">${e.done?'✓':isCl&&!ETAPAS_SEM_PRAZO_AUTO.has(e.lb)?icL('hourglass'):''}</div>
@@ -7183,8 +7181,18 @@ function _respIcUpd(i){
   if(sel && ic) ic.innerHTML = _respIcHtml(sel.value);
 }
 
+// Cor da linha da etapa conforme o status: concluída (verde), atrasada (vermelho) ou em andamento (sem cor).
+// Usada no detalhe do card e no formulário (Editar → Datas & Prazos).
+function _etapaStatusCls(e){
+  if(e.done) return 'done-row';
+  const hoje=new Date(); hoje.setHours(0,0,0,0);
+  if(e.prazo && new Date(e.prazo+'T00:00:00')<hoje && !ETAPAS_SEM_PRAZO_AUTO.has(e.lb)) return 'ov-row';
+  return '';
+}
+
 function buildEF(etapas){
-  _efEtapas = etapas.map(e=>({...e, _prazoAntes: e.prazo||null})); // guarda prazo inicial para cascata
+  // _prazoAntes: prazo inicial para a cascata. _stSalvo: cor do status salvo (não muda ao editar datas no formulário).
+  _efEtapas = etapas.map(e=>({...e, _prazoAntes: e.prazo||null, _stSalvo: _etapaStatusCls(e)}));
   _efCascataAtiva = false; // default: desligado — usuário liga quando quiser
   // _efEtapasLockadas é gerenciado por openNew/openEdit/toggleCascata — não resetar aqui
   _renderEF();
@@ -7250,7 +7258,7 @@ function _renderEF(){
         <th style="width:44px;text-align:center" title="Ações">Ações</th>
       </tr></thead>
       <tbody>
-        ${_efEtapas.map((e,i) => `<tr class="ef-drag-row"
+        ${_efEtapas.map((e,i) => `<tr class="ef-drag-row ${e._stSalvo||''}"
           ondragover="_efDragOver(event)" ondragleave="_efDragLeave(event)" ondrop="_efDrop(event,${i})">
           <td style="text-align:center">
             <input type="checkbox" class="ef-row-check" data-idx="${i}" onchange="_efUpdateBulkBar()" style="cursor:pointer;width:14px;height:14px;accent-color:#DC2626" title="Selecionar para remover">
