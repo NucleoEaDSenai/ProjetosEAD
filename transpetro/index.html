@@ -298,7 +298,8 @@ body.dark #respChips .resp-chip.sel{color:#0F1115}
 .et td{padding:6px 9px;border-bottom:1px solid var(--bdr);vertical-align:middle}
 .et tr:last-child td{border-bottom:none}
 .et tr.done-row td{background:#F0FDF4}
-.et tr.done-row td:first-child span{text-decoration:line-through;color:var(--mu)}
+.et tr.done-row .et-nome{text-decoration:line-through;color:var(--mu)}
+.et td.et-num,.et th.et-num{width:1%;white-space:nowrap;text-align:center;color:var(--mu);font-size:11px;font-weight:700;padding-right:4px}
 .et tr.ov-row td{background:#FFF5F5}
 .et-lb-input{border:1px solid transparent;border-radius:5px;padding:4px 6px;font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;background:transparent;color:var(--txt);width:100%;min-width:100px;outline:none;transition:border-color .15s,background .15s}
 .et-lb-input:hover{border-color:var(--bdr);background:var(--bg)}
@@ -5514,9 +5515,10 @@ function openDet(id, opts){
     const isCl=e.r==='cl';
     const rowCls=_etapaStatusCls(e);
     return`<tr class="${rowCls}">
+      <td class="et-num">${i+1}</td>
       <td><div style="display:flex;align-items:center;gap:6px">
         <div class="chk ${e.done?'done':isCl&&!e.done&&!ETAPAS_SEM_PRAZO_AUTO.has(e.lb)?'cwait':''}" onclick="toggleE(${id},${i})">${e.done?'✓':isCl&&!ETAPAS_SEM_PRAZO_AUTO.has(e.lb)?icL('hourglass'):''}</div>
-        <span>${esc(e.lb)}</span>
+        <span class="et-nome">${esc(e.lb)}</span>
       </div></td>
       <td>
         <span class="det-resp-row">${detRespIcone(e.r)}<select class="iis" onchange="setER(${id},${i},this.value)" aria-label="Responsável de ${esc(e.lb)}">
@@ -5600,7 +5602,7 @@ function openDet(id, opts){
       <span style="font-weight:400;font-size:11px;color:var(--mu);margin-left:8px">Marque ✓ para concluir · Ajuste responsável e prazo por etapa</span>
     </div>
     <div style="overflow-x:auto">
-    <table class="et"><thead><tr><th>Atividade</th><th>Responsável</th><th>Data Inicial</th><th title="Dias úteis da data inicial até a data final (contando os dois dias)">Duração - Dias Úteis</th><th>Data Final</th><th>Término Real</th><th>Situação</th><th>Observação</th></tr></thead>
+    <table class="et"><thead><tr><th class="et-num">#</th><th>Atividade</th><th>Responsável</th><th>Data Inicial</th><th title="Dias úteis da data inicial até a data final (contando os dois dias)">Duração - Dias Úteis</th><th>Data Final</th><th>Término Real</th><th>Situação</th><th>Observação</th></tr></thead>
     <tbody>${eRows}</tbody></table></div>
     <div class="coments-area">
       ${(p.medicaoItens||[]).length ? `
