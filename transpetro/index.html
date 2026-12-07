@@ -3698,7 +3698,7 @@ function rKanban(){
             <span style="font-size:10.5px;font-weight:600;color:var(--mu)">${p.pct}%</span>
           </div>
           ${_linkSpHtml(_linkSpDoProduto(p))}
-          ${p.criadoPor?`<div class="kcard-autoria"><span>${icL('pencil')} ${esc(nomeExibicao(p.criadoPor))}</span>${p.editadoPor&&nomeExibicao(p.editadoPor)!==nomeExibicao(p.criadoPor)?`<span>· editado: ${esc(nomeExibicao(p.editadoPor))}</span>`:''}</div>`:''}
+          ${p.criadoPor?`<div class="kcard-autoria"><span title="Criado por ${esc(nomeExibicao(p.criadoPor))}">${icL('square-plus')} ${esc(nomeExibicao(p.criadoPor))}</span>${p.editadoPor&&nomeExibicao(p.editadoPor)!==nomeExibicao(p.criadoPor)?`<span title="Editado por ${esc(nomeExibicao(p.editadoPor))}">${icL('pencil')} ${esc(nomeExibicao(p.editadoPor))}</span>`:''}</div>`:''}
           ${(() => {
             const etapas = p.etapas || [];
 
