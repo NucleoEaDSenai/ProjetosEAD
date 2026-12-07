@@ -1137,6 +1137,7 @@ body.dark .tenant-item.current{background:rgba(34,197,94,.12)}
 .link-sp{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:11px;font-weight:600;color:var(--blue);text-decoration:none;max-width:100%}
 .link-sp:hover span{text-decoration:underline}
 .link-sp .ic{width:12px;height:12px;flex-shrink:0}
+.kc-links{display:flex;flex-wrap:wrap;column-gap:12px}
 .kcard-autoria{font-size:10px;color:var(--mu);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
 .kc[data-col="14"]{background:linear-gradient(160deg,#F5F3FF 0%,#EDE9FE 100%);border:1.5px solid #C4B5FD}
 .kc[data-col="14"] .kc-t{color:#6D28D9}
@@ -2731,6 +2732,7 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
           <input class="fi" id="fSufixo" maxlength="40" autocomplete="off" aria-required="true" aria-describedby="fNomeFinal" oninput="_nomeFinalUpd()" style="text-transform:uppercase">
           <div class="nome-final" id="fNomeFinal" aria-live="polite"></div>
         </div>
+        <div class="fg ff"><label class="fl" for="fLinkRise">Link Rise</label><input class="fi" id="fLinkRise" type="url" inputmode="url" maxlength="2000" autocomplete="off" aria-describedby="fLinkRiseDica"><div id="fLinkRiseDica" style="font-size:11px;color:var(--mu);margin-top:4px">Link do Rise deste produto. Cada produto tem o seu.</div></div>
         <div class="fg2" style="grid-template-columns:1fr 1fr 1fr;gap:10px">
           <div class="fg">
             <label class="fl" for="fPrio">Prioridade</label>
@@ -3697,7 +3699,7 @@ function rKanban(){
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
             <span style="font-size:10.5px;font-weight:600;color:var(--mu)">${p.pct}%</span>
           </div>
-          ${_linkSpHtml(_linkSpDoProduto(p))}
+          ${(_linkSpDoProduto(p)||_linkRiseDoProduto(p)) ? `<div class="kc-links">${_linkSpHtml(_linkSpDoProduto(p))}${_linkRiseHtml(_linkRiseDoProduto(p))}</div>` : ''}
           ${p.criadoPor?`<div class="kcard-autoria"><span title="Criado por ${esc(nomeExibicao(p.criadoPor))}">${icL('square-plus')} ${esc(nomeExibicao(p.criadoPor))}</span>${p.editadoPor&&nomeExibicao(p.editadoPor)!==nomeExibicao(p.criadoPor)?`<span title="Editado por ${esc(nomeExibicao(p.editadoPor))}">${icL('pencil')} ${esc(nomeExibicao(p.editadoPor))}</span>`:''}</div>`:''}
           ${(() => {
             const etapas = p.etapas || [];
@@ -5598,6 +5600,7 @@ function openDet(id, opts){
         ${dl2('Responsável(is)','<div style="font-size:11.5px">'+((p.resps||[]).join(', ')||'—')+'</div>')}
         ${dl2('Progresso',progH(p,'110px'))}
         ${_linkSpDoProduto(p)?dl2('Link SharePoint',_linkSpHtml(_linkSpDoProduto(p))):''}
+        ${_linkRiseDoProduto(p)?dl2('Link Rise',_linkRiseHtml(_linkRiseDoProduto(p))):''}
         ${p.linkBdoc?dl2('Link BDOC Firjan',`<a href="${esc(p.linkBdoc)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);text-decoration:underline;word-break:break-all;font-size:12.5px">🔗 ${esc(p.linkBdoc)}</a>`):''}
         ${p.prazObs?dl2('Obs. Prazo',`<em style="color:var(--mu)">${p.prazObs}</em>`):''}
       </div>
@@ -7936,6 +7939,16 @@ function _linkSpHtml(url){
   return `<a class="link-sp" href="${esc(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" title="Abrir a pasta do projeto no SharePoint (nova janela)">${icL('link')}<span>Pasta no SharePoint</span></a>`;
 }
 
+// Link Rise do produto (só http/https) e link clicável no mesmo estilo do SharePoint
+function _linkRiseDoProduto(p){
+  const url = p?.linkRise || '';
+  return /^https?:\/\//i.test(url) ? url : '';
+}
+function _linkRiseHtml(url){
+  if(!url) return '';
+  return `<a class="link-sp" href="${esc(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" title="Abrir o produto no Rise (nova janela)">${icL('link')}<span>Rise</span></a>`;
+}
+
 function abrirProjInfo(id){
   const pr = CADPROJ.find(c => c.id === id); if(!pr) return;
   const prods = DB.filter(p => p.projCadId === pr.id);
@@ -7996,6 +8009,7 @@ function openNew(){
   editId=null;
   document.getElementById('mNewTitle').textContent='Novo Produto';
   document.getElementById('fpo').value='';
+  document.getElementById('fLinkRise').value='';
   buildNomeProdutoSelect('');
   buildProjSelect(null);
   onChangeProjSel();
@@ -8056,6 +8070,7 @@ function openEdit(id){
   iso2dma(p.prazo||'','fp');
   iso2dma(p.termino||'','fte');
   document.getElementById('fpo').value=p.prazObs||'';
+  document.getElementById('fLinkRise').value=p.linkRise||'';
   const _lbEl=document.getElementById('fLinkBdoc');if(_lbEl)_lbEl.value=p.linkBdoc||'';
   stab(0,document.querySelectorAll('.tab')[0]);
   buildRespChips(p.resps||[]);
@@ -8092,6 +8107,8 @@ async function salvar(){
   const sufixo=_limparSufixo(document.getElementById('fSufixo')?.value);
   if(!_nomeLegadoNoForm() && !sufixo){stab(0,document.querySelectorAll('.tab')[0]);document.getElementById('fSufixo')?.focus();showToast('❌ Informe o sufixo do produto');return;}
   const nome=_nomeLegadoNoForm() ? nomeBase : nomeBase+SEP_SUFIXO+sufixo;
+  const linkRise=_normalizarLink(document.getElementById('fLinkRise').value);
+  if(linkRise===null){stab(0,document.querySelectorAll('.tab')[0]);document.getElementById('fLinkRise').focus();showToast('❌ Link Rise inválido — cole o endereço completo');return;}
   const resps=getSelectedResps();
   if(!resps.length){showToast('❌ Selecione ao menos um responsável');return;}
   if(document.getElementById('fAcademia')?.value==='ECorp' && _relevanciaDoForm()===null){
@@ -8158,6 +8175,7 @@ async function salvar(){
     relevancia:_relevanciaDoForm(),
     tags:editId?(DB.find(x=>x.id===editId)?.tags||[]):[],
     linkBdoc:projAnterior?.linkBdoc||'',  // preserva tags existentes
+    linkRise,                              // link do Rise, um por produto
     mudouEscopo:projAnterior?.mudouEscopo||'',
     escopoAntigoRecurso:projAnterior?.escopoAntigoRecurso||'',
     escopoNovoRecurso:projAnterior?.escopoNovoRecurso||'',
@@ -8192,6 +8210,9 @@ async function salvar(){
     // Mudança de projeto
     if((projAnterior.projCadId||null) !== (proj.projCadId||null))
       diffs.push(`Projeto: "${projDoCard(projAnterior)?.nome||'sem projeto'}" → "${projDoCard(proj)?.nome||'sem projeto'}"`);
+    // Mudança do link Rise
+    if((projAnterior.linkRise||'') !== (proj.linkRise||''))
+      diffs.push(proj.linkRise ? `Link Rise: ${proj.linkRise}` : 'Link Rise removido');
     // Mudança de prioridade
     if((projAnterior.prioridade||'') !== (proj.prioridade||''))
       diffs.push(`Prioridade: "${projAnterior.prioridade||'sem'}" → "${proj.prioridade||'sem'}"`);
