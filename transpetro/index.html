@@ -1164,10 +1164,16 @@ body.dark .tenant-item.current{background:rgba(34,197,94,.12)}
 .det-resp-box.fora .det-resp-ic{color:#94A3B8!important}
 .det-resp-box.fora em{font-style:normal;font-size:10px}
 /* Responsáveis adicionais no formulário (Editar → Datas & Prazos) */
-.ef-rx{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:3px}
-.ef-rx-chip{display:inline-flex;align-items:center;gap:3px;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:1px 4px 1px 7px;font-size:10.5px;white-space:nowrap}
-.ef-rx-chip button{background:none;border:none;cursor:pointer;color:var(--mu);font-size:12px;padding:0 2px;line-height:1}
-.ef-rx-chip button:hover{color:var(--danger,#DC2626)}
+/* Mesmo visual do card: retângulos empilhados, todos da largura do maior */
+.ef-resp-lista{display:inline-flex}
+.ef-rx{display:contents}
+.ef-resp-sel{border:none;background:transparent;font:inherit;color:inherit;padding:0;cursor:pointer;outline:none;flex:1;min-width:0}
+.ef-resp-lista label.det-resp-box{cursor:pointer}
+.ef-resp-lista .det-resp-box:focus-within{border-color:var(--blue,#003DA5)}
+.ef-rx-nome{flex:1}
+.ef-rx-rem{background:none;border:none;cursor:pointer;color:var(--mu);font-size:13px;padding:0 0 0 4px;line-height:1}
+.ef-rx-rem:hover{color:var(--danger,#DC2626)}
+.ef-rx-add{border:1px dashed var(--bdr);background:transparent;border-radius:6px;padding:3px 6px;font-size:11px;color:var(--mu);font-family:inherit;cursor:pointer}
 .det-proj-ic .ic{color:#CA8A04;fill:#FDE047;width:13px;height:13px;vertical-align:-2px}
 .badge-medicao-ok{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;background:#DCFCE7;color:#15803D;font-size:11px;font-weight:700}
 .badge-medicao-pend{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;background:#FEF9C3;color:#854D0E;font-size:11px;font-weight:700}
@@ -2793,7 +2799,7 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
         <div class="fg ff"><label class="fl">Observação sobre Prazo</label><textarea class="fta" id="fpo" placeholder="Ex: cliente solicitou extensão..."></textarea></div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin:18px 0 10px;flex-wrap:wrap;gap:8px">
-        <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px">Etapas de Desenvolvimento</div>
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px">Atividades de Desenvolvimento</div>
       </div>
       <div id="efResumo" class="ef-resumo" aria-live="polite"></div>
       <div id="etapasForm"></div>
@@ -7143,29 +7149,26 @@ function _efRespOpts(valorAtual){
   return opts.join('');
 }
 
-// Ícone ao lado do responsável da etapa: pessoa, equipe ou cliente
-function _respIcHtml(v){
-  const [id, cor, tit] = v === 'cl' ? ['building', '#B45309', 'Cliente']
-                       : (v === 'eq' || !v || !getSelectedResps().length) ? ['users', '#003DA5', 'Equipe']   // opção genérica "Equipe"
-                       : ['user', '#003DA5', 'Pessoa da equipe'];
-  return `<svg class="ic" style="color:${cor}"><title>${tit}</title><use href="#i-${id}"/></svg>`;
-}
+// Ícone do responsável no formulário: o mesmo do card (detRespIcone)
 function _respIcUpd(i){
   const sel = document.getElementById('er'+i), ic = document.getElementById('er_ic_'+i);
-  if(sel && ic) ic.innerHTML = _respIcHtml(sel.value);
+  if(sel && ic) ic.innerHTML = detRespIcone(sel.value);
+  document.getElementById('er_box_'+i)?.classList.toggle('fora', _efForaEquipe(sel?.value));
   _efExtrasUpd(i);   // quem virou principal sai das opções de adicional
 }
 
 // ── Responsáveis adicionais da etapa no formulário (e.rExtras) ──
+// Nome que não está entre as pessoas marcadas na aba Equipe (Equipe/Cliente nunca contam)
+function _efForaEquipe(v){ return !!v && v!=='eq' && v!=='cl' && !getSelectedResps().includes(v); }
 function _efPrincipal(i){ return document.getElementById('er'+i)?.value || _efEtapas[i]?.r || 'eq'; }
 function _efExtrasHtml(i){
   const e = _efEtapas[i]; if(!e) return '';
   const principal = _efPrincipal(i);
   const extras = (e.rExtras||[]).filter(n => n && n !== principal);
   const disp = getSelectedResps().filter(n => n !== principal && !extras.includes(n));
-  const chips = extras.map((n,k) => `<span class="ef-rx-chip"><span style="color:#7C3AED;display:inline-flex">${icL('user')}</span>${esc(n)}<button type="button" onclick="_efRemExtra(${i},${k})" title="Remover ${esc(n)} desta etapa" aria-label="Remover ${esc(n)}">×</button></span>`).join('');
+  const chips = extras.map((n,k) => `<span class="det-resp-box${_efForaEquipe(n)?' fora':''}">${detRespIcone(n)}<span class="ef-rx-nome">${esc(n)}${_efForaEquipe(n)?' <em>(fora da equipe)</em>':''}</span><button type="button" class="ef-rx-rem" onclick="_efRemExtra(${i},${k})" title="Remover ${esc(n)} desta etapa" aria-label="Remover ${esc(n)}">×</button></span>`).join('');
   const add = disp.length
-    ? `<select class="iis" style="font-size:10.5px;color:var(--mu);width:auto" onchange="if(this.value)_efAddExtra(${i},this.value)" aria-label="Adicionar responsável à etapa ${esc(e.lb||'')}">
+    ? `<select class="ef-rx-add" onchange="if(this.value)_efAddExtra(${i},this.value)" aria-label="Adicionar responsável à etapa ${esc(e.lb||'')}">
          <option value="">+ Adicionar responsável</option>
          ${disp.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}
        </select>`
@@ -7252,11 +7255,12 @@ function _renderEF(){
 
     <table class="et">
       <thead><tr>
+        <th class="et-num">#</th>
         <th style="width:28px;text-align:center">
           <input type="checkbox" id="efCheckAll" onchange="_efToggleAllChecks(this)" title="Selecionar todas" style="cursor:pointer;width:14px;height:14px;accent-color:#DC2626">
         </th>
-        <th style="width:28px">#</th>
-        <th>Etapa</th>
+        <th style="width:28px" title="Arraste para reordenar" aria-label="Reordenar"></th>
+        <th>Atividade</th>
         <th class="ef-resp" style="width:1%;white-space:nowrap">Responsável</th>
         <th class="ef-dt-th" style="width:190px">Data Inicial</th>
         <th class="ef-du" style="width:1%;white-space:nowrap;text-align:center" title="Dias úteis da data inicial até a data final (contando os dois dias). Altere para recalcular a Data Final.">Dias úteis</th>
@@ -7266,6 +7270,7 @@ function _renderEF(){
       <tbody>
         ${_efEtapas.map((e,i) => `<tr class="ef-drag-row ${e._stSalvo||''}"
           ondragover="_efDragOver(event)" ondragleave="_efDragLeave(event)" ondrop="_efDrop(event,${i})">
+          <td class="et-num">${i+1}</td>
           <td style="text-align:center">
             <input type="checkbox" class="ef-row-check" data-idx="${i}" onchange="_efUpdateBulkBar()" style="cursor:pointer;width:14px;height:14px;accent-color:#DC2626" title="Selecionar para remover">
           </td>
@@ -7275,13 +7280,16 @@ function _renderEF(){
               placeholder="Nome da etapa" title="${esc(e.lb||'')}${e.lb?' — ':''}clique para editar o nome">
           </td>
           <td class="ef-resp">
-            <div class="sel-ic-wrap">
-              <span class="sel-ic sel-ic-sm" id="er_ic_${i}" aria-hidden="true">${_respIcHtml(e.r)}</span>
-              <select class="iis" id="er${i}" style="width:auto;min-width:100px" onchange="_respIcUpd(${i})">
-              ${_efRespOpts(e.r)}
-              </select>
+            <!-- Mesmo estilo do card: retângulos um embaixo do outro (principal, adicionais, + adicionar) -->
+            <div class="det-resp-lista ef-resp-lista">
+              <label class="det-resp-box${_efForaEquipe(e.r)?' fora':''}" id="er_box_${i}">
+                <span id="er_ic_${i}" style="display:inline-flex">${detRespIcone(e.r)}</span>
+                <select class="ef-resp-sel" id="er${i}" onchange="_respIcUpd(${i})" aria-label="Responsável de ${esc(e.lb||'')}">
+                ${_efRespOpts(e.r)}
+                </select>
+              </label>
+              <div class="ef-rx" id="er_x_${i}">${_efExtrasHtml(i)}</div>
             </div>
-            <div class="ef-rx" id="er_x_${i}">${_efExtrasHtml(i)}</div>
           </td>
           <td class="ef-dt">
             <div style="display:flex;gap:4px">
