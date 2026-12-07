@@ -1159,6 +1159,10 @@ body.dark .tenant-item.current{background:rgba(34,197,94,.12)}
 /* Responsáveis da atividade no detalhe do card (só leitura): caixinhas empilhadas, todas da largura da maior */
 .det-resp-lista{display:inline-flex;flex-direction:column;gap:3px;vertical-align:middle}
 .det-resp-box{display:flex;align-items:center;gap:5px;border:1px solid var(--bdr);background:var(--s2);border-radius:6px;padding:3px 8px 3px 6px;font-size:11.5px;white-space:nowrap;color:var(--txt)}
+/* Responsável que não está mais na equipe do produto: mantém o nome, em cinza */
+.det-resp-box.fora{color:#94A3B8;border-style:dashed}
+.det-resp-box.fora .det-resp-ic{color:#94A3B8!important}
+.det-resp-box.fora em{font-style:normal;font-size:10px}
 /* Responsáveis adicionais no formulário (Editar → Datas & Prazos) */
 .ef-rx{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:3px}
 .ef-rx-chip{display:inline-flex;align-items:center;gap:3px;background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:1px 4px 1px 7px;font-size:10.5px;white-space:nowrap}
@@ -5529,7 +5533,7 @@ function openDet(id, opts){
         <span class="et-nome">${esc(e.lb)}</span>
       </div></td>
       <td>
-        ${_etapaRespLeituraHtml(e)}
+        ${_etapaRespLeituraHtml(e, p.resps||[])}
       </td>
       <!-- Datas só para visualizar: a edição fica em Editar → Datas & Prazos -->
       <td style="white-space:nowrap;font-size:11.5px;color:${e.dataInicial?'var(--txt)':'#94A3B8'}">${e.dataInicial?fd(e.dataInicial):'—'}</td>
@@ -6492,11 +6496,15 @@ function _respEtapaTxt(e){
 }
 // Responsáveis da atividade no detalhe do card, só leitura (a troca fica em Editar → Datas & Prazos).
 // Principal primeiro, depois os adicionais; caixinhas alinhadas e do mesmo tamanho.
-function _etapaRespLeituraHtml(e){
+// equipe = p.resps do produto; quem não está nela aparece em cinza com "fora da equipe" (o registro é mantido).
+function _etapaRespLeituraHtml(e, equipe){
   const principal = e.r==='cl' ? 'Cliente' : (!e.r || e.r==='eq') ? 'Equipe' : e.r;
   const extras = (e.rExtras||[]).filter(n => n && n !== e.r);
-  const box = (ic, nome) => `<span class="det-resp-box">${ic}<span>${esc(nome)}</span></span>`;
-  return `<span class="det-resp-lista">${box(detRespIcone(e.r), principal)}${extras.map(n => box(detRespIcone(n), n)).join('')}</span>`;
+  const fora = n => Array.isArray(equipe) && n && n!=='eq' && n!=='cl' && !equipe.includes(n);
+  const box = (ic, nome, v) => fora(v)
+    ? `<span class="det-resp-box fora" title="${esc(nome)} não está mais na equipe deste produto">${ic}<span>${esc(nome)} <em>(fora da equipe)</em></span></span>`
+    : `<span class="det-resp-box">${ic}<span>${esc(nome)}</span></span>`;
+  return `<span class="det-resp-lista">${box(detRespIcone(e.r), principal, e.r)}${extras.map(n => box(detRespIcone(n), n, n)).join('')}</span>`;
 }
 
 // ── CANCELAR ──
@@ -7113,17 +7121,21 @@ function _efRespOpts(valorAtual){
 
   // ── Opções da equipe alocada ──
   if(resps.length > 0){
+    // "Equipe" gravada continua "Equipe" ao salvar (não vira a primeira pessoa da lista)
+    if(valorAtual === 'eq' || !valorAtual)
+      opts.push(`<option value="eq" selected>Equipe</option>`);
     resps.forEach(nome => {
-      // Seleciona se: o valor salvo é esse nome, OU o valor é 'eq' e é o primeiro da lista
-      const isSel = (valorAtual === nome)
-        || (valorAtual === 'eq' && nome === resps[0]);
-      opts.push(`<option value="${nome}" ${isSel?'selected':''}>${nome}</option>`);
+      opts.push(`<option value="${esc(nome)}" ${valorAtual===nome?'selected':''}>${esc(nome)}</option>`);
     });
   } else {
     // Nenhum responsável alocado ainda — mantém fallback genérico
     const isSel = (valorAtual === 'eq' || !valorAtual || valorAtual === '');
     opts.push(`<option value="eq" ${isSel?'selected':''}>Equipe</option>`);
   }
+
+  // ── Responsável gravado que não está mais na equipe: mantém selecionado (sem transferência automática) ──
+  if(valorAtual && valorAtual!=='eq' && valorAtual!=='cl' && !resps.includes(valorAtual))
+    opts.unshift(`<option value="${esc(valorAtual)}" selected>${esc(valorAtual)} (fora da equipe)</option>`);
 
   // ── Cliente sempre ao final ──
   opts.push(`<option value="cl" ${valorAtual==='cl'?'selected':''}>Cliente</option>`);
@@ -7134,7 +7146,7 @@ function _efRespOpts(valorAtual){
 // Ícone ao lado do responsável da etapa: pessoa, equipe ou cliente
 function _respIcHtml(v){
   const [id, cor, tit] = v === 'cl' ? ['building', '#B45309', 'Cliente']
-                       : !getSelectedResps().length ? ['users', '#003DA5', 'Equipe']   // sem equipe alocada: opção genérica "Equipe"
+                       : (v === 'eq' || !v || !getSelectedResps().length) ? ['users', '#003DA5', 'Equipe']   // opção genérica "Equipe"
                        : ['user', '#003DA5', 'Pessoa da equipe'];
   return `<svg class="ic" style="color:${cor}"><title>${tit}</title><use href="#i-${id}"/></svg>`;
 }
@@ -10700,6 +10712,8 @@ function desfazerConfirmHomolog(pid){
 }
 
 function _homSel(pid, fld, opts, val){
+  // Nome gravado que saiu da lista de pessoas: continua aparecendo e não é apagado no autosave
+  if(val && !opts.includes(val)) opts = [...opts, val];
   const sel = opts.map(o => `<option value="${esc(o)}" ${val===o?'selected':''}>${esc(o)}</option>`).join('');
   return `<select id="hom_${pid}_${fld}" onchange="_homAutoSave(${pid})">${sel}</select>`;
 }
