@@ -1173,7 +1173,10 @@ body.dark .tenant-item.current{background:rgba(34,197,94,.12)}
 .ef-rx-nome{flex:1}
 .ef-rx-rem{background:none;border:none;cursor:pointer;color:var(--mu);font-size:13px;padding:0 0 0 4px;line-height:1}
 .ef-rx-rem:hover{color:var(--danger,#DC2626)}
-.ef-rx-add{border:1px dashed var(--bdr);background:transparent;border-radius:6px;padding:3px 6px;font-size:11px;color:var(--mu);font-family:inherit;cursor:pointer}
+.ef-rx-add{border:1px dashed var(--bdr);background:transparent;border-radius:6px;padding:3px 6px;font-size:11px;font-weight:600;color:#475569;font-family:inherit;cursor:pointer}
+/* Nomes da lista bem visíveis (o select herdava a cor apagada) */
+.ef-resp-sel option,.ef-rx-add option{color:#0F172A;background:#fff;font-size:12.5px;font-weight:500}
+.ef-rx-add option[value=""]{color:#475569}
 .det-proj-ic .ic{color:#CA8A04;fill:#FDE047;width:13px;height:13px;vertical-align:-2px}
 .badge-medicao-ok{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;background:#DCFCE7;color:#15803D;font-size:11px;font-weight:700}
 .badge-medicao-pend{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;background:#FEF9C3;color:#854D0E;font-size:11px;font-weight:700}
@@ -7201,7 +7204,8 @@ function _etapaStatusCls(e){
 
 function buildEF(etapas){
   // _prazoAntes: prazo inicial para a cascata. _stSalvo: cor do status salvo (não muda ao editar datas no formulário).
-  _efEtapas = etapas.map(e=>({...e, _prazoAntes: e.prazo||null, _stSalvo: _etapaStatusCls(e)}));
+  // _num: número da atividade ao abrir o formulário; só é refeito (1, 2, 3…) depois de salvar.
+  _efEtapas = etapas.map((e,i)=>({...e, _prazoAntes: e.prazo||null, _stSalvo: _etapaStatusCls(e), _num: i+1}));
   _efCascataAtiva = false; // default: desligado — usuário liga quando quiser
   // _efEtapasLockadas é gerenciado por openNew/openEdit/toggleCascata — não resetar aqui
   _renderEF();
@@ -7270,7 +7274,7 @@ function _renderEF(){
       <tbody>
         ${_efEtapas.map((e,i) => `<tr class="ef-drag-row ${e._stSalvo||''}"
           ondragover="_efDragOver(event)" ondragleave="_efDragLeave(event)" ondrop="_efDrop(event,${i})">
-          <td class="et-num">${i+1}</td>
+          <td class="et-num" title="Número antes da edição; renumera ao salvar">${e._num ?? i+1}</td>
           <td style="text-align:center">
             <input type="checkbox" class="ef-row-check" data-idx="${i}" onchange="_efUpdateBulkBar()" style="cursor:pointer;width:14px;height:14px;accent-color:#DC2626" title="Selecionar para remover">
           </td>
@@ -7553,7 +7557,8 @@ function _efMover(i, dir){
 
 function _efAdd(){
   _efSync();
-  _efEtapas.push({lb:'Nova Etapa', r:'eq', prazo:null, inicio:null, fim:null, done:false, _prazoAntes:null});
+  const _numNovo = Math.max(0, ..._efEtapas.map(e => e._num||0)) + 1;   // atividade nova recebe o próximo número
+  _efEtapas.push({lb:'Nova Etapa', r:'eq', prazo:null, inicio:null, fim:null, done:false, _prazoAntes:null, _num:_numNovo});
   _efEtapasCustomizadas = true;   // ← marca como customizado
   _renderEF();
   // Só reaplicar cronograma se estiver LIGADO
