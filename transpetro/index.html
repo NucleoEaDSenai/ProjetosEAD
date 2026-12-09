@@ -269,6 +269,9 @@ body.dark #respChips .resp-chip.sel{color:#0F1115}
 @keyframes sup{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
 .mhd{padding:20px 24px 13px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1}
 .mt{font-family:'Plus Jakarta Sans',sans-serif;font-size:16px;font-weight:700}
+/* Nome do produto ao lado de "Editar Produto" */
+.mt-prod{font-weight:600;color:var(--mu);margin-left:6px}
+.mt-prod::before{content:'·';margin-right:6px}
 .mcl{background:none;border:none;font-size:20px;cursor:pointer;color:var(--mu);padding:2px 6px;border-radius:5px;line-height:1}
 .mcl:hover{background:var(--s2)}
 .mbody{padding:20px 24px}
@@ -8045,7 +8048,7 @@ function openNew(){
 function openEdit(id){
   if(!ehLideranca()){ showToast('🔒 Apenas a Liderança pode editar produtos'); return; }
   const p=DB.find(x=>x.id===id);if(!p)return;
-  editId=id; document.getElementById('mNewTitle').textContent='Editar Produto';
+  editId=id; document.getElementById('mNewTitle').innerHTML=`Editar Produto<span class="mt-prod">${esc(nomeCompleto(p)||'')}</span>`;  // Projeto — Produto - Sufixo
   buildNomeProdutoSelect(p.nome||'');
   buildProjSelect(p.projCadId||null);
   onChangeProjSel();
