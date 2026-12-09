@@ -269,6 +269,9 @@ body.dark #respChips .resp-chip.sel{color:#0F1115}
 @keyframes sup{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
 .mhd{padding:20px 24px 13px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1}
 .mt{font-family:'Plus Jakarta Sans',sans-serif;font-size:16px;font-weight:700}
+/* Nome do produto ao lado de "Editar Produto" */
+.mt-prod{font-weight:600;color:var(--mu);margin-left:6px}
+.mt-prod::before{content:'·';margin-right:6px}
 .mcl{background:none;border:none;font-size:20px;cursor:pointer;color:var(--mu);padding:2px 6px;border-radius:5px;line-height:1}
 .mcl:hover{background:var(--s2)}
 .mbody{padding:20px 24px}
@@ -1168,6 +1171,10 @@ body.dark .tenant-item.current{background:rgba(34,197,94,.12)}
 /* Mesmo visual do card: retângulos empilhados, todos da largura do maior */
 .ef-resp-lista{display:inline-flex}
 .ef-rx{display:contents}
+/* Data Inicial/Final em dia não útil: triângulo vermelho ao lado da data */
+.ef-nu{display:inline-flex;align-items:center}
+.ef-nu-ic{display:inline-flex;color:#DC2626;cursor:help}
+.ef-nu-ic .ic{width:16px;height:16px}
 .ef-resp-sel{border:none;background:transparent;font:inherit;color:inherit;padding:0;cursor:pointer;outline:none;flex:1;min-width:0}
 .ef-resp-lista label.det-resp-box{cursor:pointer}
 .ef-resp-lista .det-resp-box:focus-within{border-color:var(--blue,#003DA5)}
@@ -2732,7 +2739,7 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
           <input class="fi" id="fSufixo" maxlength="40" autocomplete="off" aria-required="true" aria-describedby="fNomeFinal" oninput="_nomeFinalUpd()" style="text-transform:uppercase">
           <div class="nome-final" id="fNomeFinal" aria-live="polite"></div>
         </div>
-        <div class="fg ff"><label class="fl" for="fLinkRise">Link Rise</label><input class="fi" id="fLinkRise" type="url" inputmode="url" maxlength="2000" autocomplete="off" aria-describedby="fLinkRiseDica"><div id="fLinkRiseDica" style="font-size:11px;color:var(--mu);margin-top:4px">Link do Rise deste produto. Cada produto tem o seu.</div></div>
+        <div class="fg ff"><label class="fl" for="fLinkRise">Link Produto</label><input class="fi" id="fLinkRise" type="url" inputmode="url" maxlength="2000" autocomplete="off" aria-describedby="fLinkRiseDica"><div id="fLinkRiseDica" style="font-size:11px;color:var(--mu);margin-top:4px">Link deste produto. Cada produto tem o seu.</div></div>
         <div class="fg2" style="grid-template-columns:1fr 1fr 1fr;gap:10px">
           <div class="fg">
             <label class="fl" for="fPrio">Prioridade</label>
@@ -5600,7 +5607,7 @@ function openDet(id, opts){
         ${dl2('Responsável(is)','<div style="font-size:11.5px">'+((p.resps||[]).join(', ')||'—')+'</div>')}
         ${dl2('Progresso',progH(p,'110px'))}
         ${_linkSpDoProduto(p)?dl2('Link SharePoint',_linkSpHtml(_linkSpDoProduto(p))):''}
-        ${_linkRiseDoProduto(p)?dl2('Link Rise',_linkRiseHtml(_linkRiseDoProduto(p))):''}
+        ${_linkRiseDoProduto(p)?dl2('Link Produto',_linkRiseHtml(_linkRiseDoProduto(p))):''}
         ${p.linkBdoc?dl2('Link BDOC Firjan',`<a href="${esc(p.linkBdoc)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);text-decoration:underline;word-break:break-all;font-size:12.5px">🔗 ${esc(p.linkBdoc)}</a>`):''}
         ${p.prazObs?dl2('Obs. Prazo',`<em style="color:var(--mu)">${p.prazObs}</em>`):''}
       </div>
@@ -6041,9 +6048,10 @@ const TEMPLATES = {
     };
   })(),
 
-  // Vídeo Instrucional (5 min e 10 min usam o mesmo fluxo)
+  // Vídeo Instrucional (5 min e 10 min) e Vídeo Interativo usam o mesmo fluxo
   'Vídeo Instrucional 5 min':  _tmplVideoInstrucional(),
   'Vídeo Instrucional 10 min': _tmplVideoInstrucional(),
+  'Vídeo Interativo':          _tmplVideoInstrucional(),
 
   'Editoração das apostilas': _tmplEditoracaoApostilas(),
 };
@@ -6883,6 +6891,28 @@ function _efDuHtml(e, i){
 function _efDuUpd(i){
   const el = document.getElementById('ef_du_'+i);
   if(el && _efEtapas[i]) el.innerHTML = _efDuHtml(_efEtapas[i], i);
+  _efNaoUtilUpd(i);
+}
+
+// ── Aviso de dia não útil na Data Inicial / Data Final (sábado, domingo ou feriado) ──
+function _naoUtilMotivo(iso){
+  if(!iso) return '';
+  const dow = new Date(iso+'T12:00:00').getDay();
+  if(dow === 0) return 'domingo';
+  if(dow === 6) return 'sábado';
+  return isFeriado(iso) ? 'feriado' : '';
+}
+function _efNaoUtilHtml(i, tipo){
+  const e = _efEtapas[i]; if(!e) return '';
+  if(tipo === 'fim' && ETAPAS_SEM_PRAZO_AUTO.has(e.lb)) return '';
+  const iso = tipo === 'ini' ? e.dataInicial : e.prazo;
+  const motivo = _naoUtilMotivo(iso);
+  if(!motivo) return '';
+  const txt = `${fd(iso)} não é dia útil (${motivo})`;
+  return `<span class="ef-nu-ic" role="img" title="${txt}" aria-label="${txt}">${icL('triangle-alert')}</span>`;
+}
+function _efNaoUtilUpd(i){
+  ['ini','fim'].forEach(t => { const el = document.getElementById(`ef_nu_${t}_${i}`); if(el) el.innerHTML = _efNaoUtilHtml(i, t); });
 }
 function _efSetDur(i, v){
   const e = _efEtapas[i]; if(!e) return;
@@ -7323,6 +7353,7 @@ function _renderEF(){
                     <button type="button" class="mcal-btn sm" title="Abrir calendário" aria-label="Abrir calendário" onclick="_abrirMcalTriplet('ei_${i}')"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button>
                   </div>`
               }
+              <span class="ef-nu" id="ef_nu_ini_${i}">${_efNaoUtilHtml(i,'ini')}</span>
             </div>
           </td>
           <td class="ef-du" style="text-align:center" id="ef_du_${i}">${_efDuHtml(e, i)}</td>
@@ -7351,6 +7382,7 @@ function _renderEF(){
                       <button type="button" class="mcal-btn sm" title="Abrir calendário" aria-label="Abrir calendário" onclick="_abrirMcalTriplet('ep_${i}')"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button>
                     </div>`
               }
+              <span class="ef-nu" id="ef_nu_fim_${i}">${_efNaoUtilHtml(i,'fim')}</span>
             </div>
           </td>
           <td>
@@ -7361,7 +7393,7 @@ function _renderEF(){
           </td>
         </tr>`).join('')}
         <tr class="et-add-row">
-          <td colspan="8">
+          <td colspan="9">
             <button type="button" onclick="_efAdd()"
               style="background:none;border:none;color:var(--blue);font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;cursor:pointer;padding:2px 4px;display:flex;align-items:center;gap:5px">
               <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Adicionar etapa
@@ -7939,14 +7971,14 @@ function _linkSpHtml(url){
   return `<a class="link-sp" href="${esc(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" title="Abrir a pasta do projeto no SharePoint (nova janela)">${icL('link')}<span>Pasta no SharePoint</span></a>`;
 }
 
-// Link Rise do produto (só http/https) e link clicável no mesmo estilo do SharePoint
+// Link Produto (campo linkRise no banco; só http/https) e link clicável no mesmo estilo do SharePoint
 function _linkRiseDoProduto(p){
   const url = p?.linkRise || '';
   return /^https?:\/\//i.test(url) ? url : '';
 }
 function _linkRiseHtml(url){
   if(!url) return '';
-  return `<a class="link-sp" href="${esc(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" title="Abrir o produto no Rise (nova janela)">${icL('link')}<span>Rise</span></a>`;
+  return `<a class="link-sp" href="${esc(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" title="Abrir o link do produto (nova janela)">${icL('link')}<span>Link Produto</span></a>`;
 }
 
 function abrirProjInfo(id){
@@ -8044,7 +8076,7 @@ function openNew(){
 function openEdit(id){
   if(!ehLideranca()){ showToast('🔒 Apenas a Liderança pode editar produtos'); return; }
   const p=DB.find(x=>x.id===id);if(!p)return;
-  editId=id; document.getElementById('mNewTitle').textContent='Editar Produto';
+  editId=id; document.getElementById('mNewTitle').innerHTML=`Editar Produto<span class="mt-prod">${esc(nomeCompleto(p)||'')}</span>`;  // Projeto — Produto - Sufixo
   buildNomeProdutoSelect(p.nome||'');
   buildProjSelect(p.projCadId||null);
   onChangeProjSel();
@@ -8108,7 +8140,7 @@ async function salvar(){
   if(!_nomeLegadoNoForm() && !sufixo){stab(0,document.querySelectorAll('.tab')[0]);document.getElementById('fSufixo')?.focus();showToast('❌ Informe o sufixo do produto');return;}
   const nome=_nomeLegadoNoForm() ? nomeBase : nomeBase+SEP_SUFIXO+sufixo;
   const linkRise=_normalizarLink(document.getElementById('fLinkRise').value);
-  if(linkRise===null){stab(0,document.querySelectorAll('.tab')[0]);document.getElementById('fLinkRise').focus();showToast('❌ Link Rise inválido — cole o endereço completo');return;}
+  if(linkRise===null){stab(0,document.querySelectorAll('.tab')[0]);document.getElementById('fLinkRise').focus();showToast('❌ Link Produto inválido — cole o endereço completo');return;}
   const resps=getSelectedResps();
   if(!resps.length){showToast('❌ Selecione ao menos um responsável');return;}
   if(document.getElementById('fAcademia')?.value==='ECorp' && _relevanciaDoForm()===null){
@@ -8212,7 +8244,7 @@ async function salvar(){
       diffs.push(`Projeto: "${projDoCard(projAnterior)?.nome||'sem projeto'}" → "${projDoCard(proj)?.nome||'sem projeto'}"`);
     // Mudança do link Rise
     if((projAnterior.linkRise||'') !== (proj.linkRise||''))
-      diffs.push(proj.linkRise ? `Link Rise: ${proj.linkRise}` : 'Link Rise removido');
+      diffs.push(proj.linkRise ? `Link Produto: ${proj.linkRise}` : 'Link Produto removido');
     // Mudança de prioridade
     if((projAnterior.prioridade||'') !== (proj.prioridade||''))
       diffs.push(`Prioridade: "${projAnterior.prioridade||'sem'}" → "${proj.prioridade||'sem'}"`);
