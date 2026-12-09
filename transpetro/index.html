@@ -2732,7 +2732,7 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
           <input class="fi" id="fSufixo" maxlength="40" autocomplete="off" aria-required="true" aria-describedby="fNomeFinal" oninput="_nomeFinalUpd()" style="text-transform:uppercase">
           <div class="nome-final" id="fNomeFinal" aria-live="polite"></div>
         </div>
-        <div class="fg ff"><label class="fl" for="fLinkRise">Link Rise</label><input class="fi" id="fLinkRise" type="url" inputmode="url" maxlength="2000" autocomplete="off" aria-describedby="fLinkRiseDica"><div id="fLinkRiseDica" style="font-size:11px;color:var(--mu);margin-top:4px">Link do Rise deste produto. Cada produto tem o seu.</div></div>
+        <div class="fg ff"><label class="fl" for="fLinkRise">Link Produto</label><input class="fi" id="fLinkRise" type="url" inputmode="url" maxlength="2000" autocomplete="off" aria-describedby="fLinkRiseDica"><div id="fLinkRiseDica" style="font-size:11px;color:var(--mu);margin-top:4px">Link deste produto. Cada produto tem o seu.</div></div>
         <div class="fg2" style="grid-template-columns:1fr 1fr 1fr;gap:10px">
           <div class="fg">
             <label class="fl" for="fPrio">Prioridade</label>
@@ -5600,7 +5600,7 @@ function openDet(id, opts){
         ${dl2('Responsável(is)','<div style="font-size:11.5px">'+((p.resps||[]).join(', ')||'—')+'</div>')}
         ${dl2('Progresso',progH(p,'110px'))}
         ${_linkSpDoProduto(p)?dl2('Link SharePoint',_linkSpHtml(_linkSpDoProduto(p))):''}
-        ${_linkRiseDoProduto(p)?dl2('Link Rise',_linkRiseHtml(_linkRiseDoProduto(p))):''}
+        ${_linkRiseDoProduto(p)?dl2('Link Produto',_linkRiseHtml(_linkRiseDoProduto(p))):''}
         ${p.linkBdoc?dl2('Link BDOC Firjan',`<a href="${esc(p.linkBdoc)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);text-decoration:underline;word-break:break-all;font-size:12.5px">🔗 ${esc(p.linkBdoc)}</a>`):''}
         ${p.prazObs?dl2('Obs. Prazo',`<em style="color:var(--mu)">${p.prazObs}</em>`):''}
       </div>
@@ -7940,14 +7940,14 @@ function _linkSpHtml(url){
   return `<a class="link-sp" href="${esc(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" title="Abrir a pasta do projeto no SharePoint (nova janela)">${icL('link')}<span>Pasta no SharePoint</span></a>`;
 }
 
-// Link Rise do produto (só http/https) e link clicável no mesmo estilo do SharePoint
+// Link Produto (campo linkRise no banco; só http/https) e link clicável no mesmo estilo do SharePoint
 function _linkRiseDoProduto(p){
   const url = p?.linkRise || '';
   return /^https?:\/\//i.test(url) ? url : '';
 }
 function _linkRiseHtml(url){
   if(!url) return '';
-  return `<a class="link-sp" href="${esc(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" title="Abrir o produto no Rise (nova janela)">${icL('link')}<span>Rise</span></a>`;
+  return `<a class="link-sp" href="${esc(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" title="Abrir o link do produto (nova janela)">${icL('link')}<span>Link Produto</span></a>`;
 }
 
 function abrirProjInfo(id){
@@ -8109,7 +8109,7 @@ async function salvar(){
   if(!_nomeLegadoNoForm() && !sufixo){stab(0,document.querySelectorAll('.tab')[0]);document.getElementById('fSufixo')?.focus();showToast('❌ Informe o sufixo do produto');return;}
   const nome=_nomeLegadoNoForm() ? nomeBase : nomeBase+SEP_SUFIXO+sufixo;
   const linkRise=_normalizarLink(document.getElementById('fLinkRise').value);
-  if(linkRise===null){stab(0,document.querySelectorAll('.tab')[0]);document.getElementById('fLinkRise').focus();showToast('❌ Link Rise inválido — cole o endereço completo');return;}
+  if(linkRise===null){stab(0,document.querySelectorAll('.tab')[0]);document.getElementById('fLinkRise').focus();showToast('❌ Link Produto inválido — cole o endereço completo');return;}
   const resps=getSelectedResps();
   if(!resps.length){showToast('❌ Selecione ao menos um responsável');return;}
   if(document.getElementById('fAcademia')?.value==='ECorp' && _relevanciaDoForm()===null){
@@ -8213,7 +8213,7 @@ async function salvar(){
       diffs.push(`Projeto: "${projDoCard(projAnterior)?.nome||'sem projeto'}" → "${projDoCard(proj)?.nome||'sem projeto'}"`);
     // Mudança do link Rise
     if((projAnterior.linkRise||'') !== (proj.linkRise||''))
-      diffs.push(proj.linkRise ? `Link Rise: ${proj.linkRise}` : 'Link Rise removido');
+      diffs.push(proj.linkRise ? `Link Produto: ${proj.linkRise}` : 'Link Produto removido');
     // Mudança de prioridade
     if((projAnterior.prioridade||'') !== (proj.prioridade||''))
       diffs.push(`Prioridade: "${projAnterior.prioridade||'sem'}" → "${proj.prioridade||'sem'}"`);
