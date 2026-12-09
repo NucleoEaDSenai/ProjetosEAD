@@ -1171,6 +1171,10 @@ body.dark .tenant-item.current{background:rgba(34,197,94,.12)}
 /* Mesmo visual do card: retângulos empilhados, todos da largura do maior */
 .ef-resp-lista{display:inline-flex}
 .ef-rx{display:contents}
+/* Data Inicial/Final em dia não útil: triângulo vermelho ao lado da data */
+.ef-nu{display:inline-flex;align-items:center}
+.ef-nu-ic{display:inline-flex;color:#DC2626;cursor:help}
+.ef-nu-ic .ic{width:16px;height:16px}
 .ef-resp-sel{border:none;background:transparent;font:inherit;color:inherit;padding:0;cursor:pointer;outline:none;flex:1;min-width:0}
 .ef-resp-lista label.det-resp-box{cursor:pointer}
 .ef-resp-lista .det-resp-box:focus-within{border-color:var(--blue,#003DA5)}
@@ -6887,6 +6891,28 @@ function _efDuHtml(e, i){
 function _efDuUpd(i){
   const el = document.getElementById('ef_du_'+i);
   if(el && _efEtapas[i]) el.innerHTML = _efDuHtml(_efEtapas[i], i);
+  _efNaoUtilUpd(i);
+}
+
+// ── Aviso de dia não útil na Data Inicial / Data Final (sábado, domingo ou feriado) ──
+function _naoUtilMotivo(iso){
+  if(!iso) return '';
+  const dow = new Date(iso+'T12:00:00').getDay();
+  if(dow === 0) return 'domingo';
+  if(dow === 6) return 'sábado';
+  return isFeriado(iso) ? 'feriado' : '';
+}
+function _efNaoUtilHtml(i, tipo){
+  const e = _efEtapas[i]; if(!e) return '';
+  if(tipo === 'fim' && ETAPAS_SEM_PRAZO_AUTO.has(e.lb)) return '';
+  const iso = tipo === 'ini' ? e.dataInicial : e.prazo;
+  const motivo = _naoUtilMotivo(iso);
+  if(!motivo) return '';
+  const txt = `${fd(iso)} não é dia útil (${motivo})`;
+  return `<span class="ef-nu-ic" role="img" title="${txt}" aria-label="${txt}">${icL('triangle-alert')}</span>`;
+}
+function _efNaoUtilUpd(i){
+  ['ini','fim'].forEach(t => { const el = document.getElementById(`ef_nu_${t}_${i}`); if(el) el.innerHTML = _efNaoUtilHtml(i, t); });
 }
 function _efSetDur(i, v){
   const e = _efEtapas[i]; if(!e) return;
@@ -7327,6 +7353,7 @@ function _renderEF(){
                     <button type="button" class="mcal-btn sm" title="Abrir calendário" aria-label="Abrir calendário" onclick="_abrirMcalTriplet('ei_${i}')"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button>
                   </div>`
               }
+              <span class="ef-nu" id="ef_nu_ini_${i}">${_efNaoUtilHtml(i,'ini')}</span>
             </div>
           </td>
           <td class="ef-du" style="text-align:center" id="ef_du_${i}">${_efDuHtml(e, i)}</td>
@@ -7355,6 +7382,7 @@ function _renderEF(){
                       <button type="button" class="mcal-btn sm" title="Abrir calendário" aria-label="Abrir calendário" onclick="_abrirMcalTriplet('ep_${i}')"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button>
                     </div>`
               }
+              <span class="ef-nu" id="ef_nu_fim_${i}">${_efNaoUtilHtml(i,'fim')}</span>
             </div>
           </td>
           <td>
@@ -7365,7 +7393,7 @@ function _renderEF(){
           </td>
         </tr>`).join('')}
         <tr class="et-add-row">
-          <td colspan="8">
+          <td colspan="9">
             <button type="button" onclick="_efAdd()"
               style="background:none;border:none;color:var(--blue);font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;cursor:pointer;padding:2px 4px;display:flex;align-items:center;gap:5px">
               <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> Adicionar etapa
