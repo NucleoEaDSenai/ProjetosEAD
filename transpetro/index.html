@@ -7144,7 +7144,8 @@ const RESP_GRUPOS = [
   {titulo:'Designer Instrucional', sig:'DI',  ic:'pencil',  tem: n => ['Ana Paula','Amanda'].includes(n) || /^RPCI\b.*\(DI\)/i.test(n)},
   {titulo:'Designer Multimídia',   sig:'DM',  ic:'monitor', tem: n => n === 'Gabriel' || /^RPCI\b.*\(DM\)/i.test(n)},
   {titulo:'Revisor(a)',            sig:'RT',  ic:'book-open', tem: n => n === 'Tatiana' || /^RPCI\b.*\(RT\)/i.test(n)},
-  {titulo:'Liderança',             sig:'LP',  ic:'users',   tem: n => /^Liderança\b/i.test(n)},
+  {titulo:'Liderança de Projeto',  sig:'LP',  ic:'clipboard-list', tem: n => n === 'Liderança Flavia'},
+  {titulo:'Liderança Técnica',     sig:'LT',  ic:'users',   tem: n => ['Liderança Julia','Liderança Emilia'].includes(n)},
   {titulo:'Estagiários(as)',       sig:'EST', ic:'graduation', tem: n => ['Pedro','Maycon'].includes(n)},
 ];
 // Separa uma lista de nomes nos grupos acima (na ordem dos grupos); quem sobra vai para "Outros"
