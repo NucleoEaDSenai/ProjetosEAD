@@ -1141,6 +1141,8 @@ body.dark .tenant-item.current{background:rgba(34,197,94,.12)}
 .link-sp:hover span{text-decoration:underline}
 .link-sp .ic{width:12px;height:12px;flex-shrink:0}
 .kc-links{display:flex;flex-wrap:wrap;column-gap:12px}
+/* No detalhe do card o link fica na mesma linha do rótulo (sem o espaço de cima usado no card do Kanban) */
+.dlv .link-sp{margin-top:0;vertical-align:top}
 .kcard-autoria{font-size:10px;color:var(--mu);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
 .kc[data-col="14"]{background:linear-gradient(160deg,#F5F3FF 0%,#EDE9FE 100%);border:1.5px solid #C4B5FD}
 .kc[data-col="14"] .kc-t{color:#6D28D9}
@@ -1469,6 +1471,7 @@ body.dark .hom-group-title.autorizado{background:var(--info-bg);color:var(--info
 body.dark .hom-group-title.instalado{background:var(--ok-bg);color:var(--ok-fg)}
 body.dark .hom-mes-title{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok-bd)}
 body.dark .prio-urgente{background:var(--danger-bg);color:var(--danger-fg)}
+body.dark .atraso-eq-badge{background:var(--danger-bg);color:var(--danger-fg);border-color:var(--danger-bd)}
 body.dark .prio-alta{background:var(--orange-bg);color:var(--orange-fg)}
 body.dark .prio-media{background:var(--warn-bg);color:var(--warn-fg);border-color:var(--warn-bd)}
 body.dark .prio-baixa{background:var(--info-bg);color:var(--info-fg)}
@@ -1633,6 +1636,7 @@ body.dark .carga-body{background:var(--s2)}
 .prio-alta   {background:#FFF7ED;border-color:#EA580C;color:#9A3412}
 .prio-media  {background:#FEFCE8;border-color:#CA8A04;color:#854D0E}
 .prio-baixa  {background:#EFF6FF;border-color:#2563EB;color:#1E3A8A}
+.atraso-eq-badge{background:#FEE2E2;border-color:#DC2626;color:#991B1B}
 .prio-select{padding:6px 10px;border:1.5px solid var(--bdr);border-radius:7px;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;background:var(--bg);outline:none;cursor:pointer}
 .prio-select:focus{border-color:var(--blue)}
 .sel-ic-wrap{display:flex;align-items:center;gap:7px}
@@ -1787,6 +1791,7 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
 <!-- Sprite de ícones da sidebar e KPIs (Lucide, ISC) — usar com <svg class="ic"><use href="#i-nome"/></svg> -->
 <svg id="ic-sprite" xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
   <symbol id="i-square-plus" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/></symbol>
+  <symbol id="i-folder-up" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6"/><path d="m9 13 3-3 3 3"/></symbol>
   <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
   <symbol id="i-kanban" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 7v7"/><path d="M12 7v4"/><path d="M16 7v9"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
@@ -2794,7 +2799,6 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
     <!-- TAB 1 -->
     <div id="tab1" style="display:none">
       <div class="fg2">
-        <div class="fg"><label class="fl">Data de Criação do Card</label><div style="display:flex;gap:5px;align-items:center"><input class="fi" type="number" id="fcr_d" placeholder="DD" min="1" max="31" style="width:58px"><input class="fi" type="number" id="fcr_m" placeholder="MM" min="1" max="12" style="width:58px"><input class="fi" type="number" id="fcr_a" placeholder="AAAA" min="2020" max="2099" style="width:80px"><button type="button" class="mcal-btn" title="Abrir calendário" aria-label="Abrir calendário" onclick="_abrirMcalTriplet('fcr')"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg></button></div></div>
         <div class="fg"><label class="fl">Coluna Inicial</label>
           <select class="fs" id="fcol">
             <option value="0">Diagnóstico</option>
@@ -2810,7 +2814,7 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
         <!-- Início e prazo do produto não são mais digitados: vêm das etapas (1ª Data Inicial e última Data Final).
              Os campos ficam ocultos porque o cronograma automático ainda os usa. -->
         <div hidden><input id="fi_d"><input id="fi_m"><input id="fi_a"><input id="fp_d"><input id="fp_m"><input id="fp_a"></div>
-        <div class="fg ff"><label class="fl">Observação sobre Prazo</label><textarea class="fta" id="fpo" placeholder="Ex: cliente solicitou extensão..."></textarea></div>
+        <div class="fg ff"><label class="fl" for="fpo">Observação</label><textarea class="fta" id="fpo" placeholder="Ex: cliente solicitou extensão..."></textarea></div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin:18px 0 10px;flex-wrap:wrap;gap:8px">
         <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px">Atividades de Desenvolvimento</div>
@@ -3088,6 +3092,13 @@ const PRIO_MAP = {
   media:  {label:'Média',   cls:'prio-media'},
   baixa:  {label:'Baixa',   cls:'prio-baixa'},
 };
+// Etiqueta de atraso da equipe no card (mesmo formato de Relevância/Prioridade).
+// Não aparece enquanto o card está aguardando material base (lá vale a contagem de espera).
+function atrasoEqBadge(p, eq){
+  if(!(eq > 0) || (_aguardandoMaterialBase(p) && diasAguardandoMaterial(p) > 0)) return '';
+  const txt = `At. Equipe: ${eq} dia${eq===1?'':'s'}`;
+  return `<span class="prio-badge atraso-eq-badge" title="Atraso da equipe: ${eq} dia${eq===1?'':'s'}" aria-label="${txt}">${icL('users')} ${txt}</span>`;
+}
 function prioBadge(prio){
   if(!prio||!PRIO_MAP[prio]) return '';
   const m = PRIO_MAP[prio];
@@ -3689,17 +3700,18 @@ function rKanban(){
           <!-- Ordem: 1) projeto (negrito) + produto · 2) relevância e urgência (recursos não aparecem no card do Kanban) -->
           ${projDoCard(p)?`<div class="kcard-proj">${esc(projDoCard(p).nome)}</div>`:''}
           <div class="kcard-t">${esc(p.nome)}</div>
-          ${(relevanciaBadge(p)||prioBadge(p.prioridade)||prazoBadge(p.prazo,sit))?`<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
+          ${(relevanciaBadge(p)||prioBadge(p.prioridade)||prazoBadge(p.prazo,sit)||atrasoEqBadge(p,eq))?`<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
             ${relevanciaBadge(p)}
             ${prioBadge(p.prioridade)}
             ${prazoBadge(p.prazo,sit)}
+            ${atrasoEqBadge(p,eq)}
           </div>`:''}
           ${p.idCurso?`<div style="font-size:10px;color:var(--mu);margin-bottom:2px"><span style="background:var(--s2);border:1px solid var(--bdr);border-radius:4px;padding:1px 5px;font-weight:600">${esc(p.idCurso)}</span></div>`:''}
           <div class="kdates">
             <span class="${sit==='atrasado'?'ov':''}">Prazo: ${fd(p.prazo)}</span>
             ${_aguardandoMaterialBase(p) && diasAguardandoMaterial(p)>0
               ? `<span class="wc" style="background:#FEF9C3;border-color:#FCD34D;color:#92400E">⏳ Aguard. material: ${diasAguardandoMaterial(p)}d</span>`
-              : eq>0 ? `<span class="ov">At. Equipe: ${eq} dias</span>` : ''}
+              : ''}
             ${!_aguardandoMaterialBase(p) && cl>0?`<span class="wc">Atras Cliente: ${cl} dias</span>`:''}
           </div>
           <div class="pbar"><div class="pf" style="width:${p.pct}%;background:${p.pct===100?'var(--green)':sit==='atrasado'?'var(--red)':'var(--blue)'}"></div></div>
@@ -5607,7 +5619,7 @@ function openDet(id, opts){
         ${dl2('Responsável(is)','<div style="font-size:11.5px">'+((p.resps||[]).join(', ')||'—')+'</div>')}
         ${dl2('Progresso',progH(p,'110px'))}
         ${_linkSpDoProduto(p)?dl2('Link SharePoint',_linkSpHtml(_linkSpDoProduto(p))):''}
-        ${_linkRiseDoProduto(p)?dl2('Link Produto',_linkRiseHtml(_linkRiseDoProduto(p))):''}
+        ${_linkRiseDoProduto(p)?dl2('Link Produto',_linkRiseHtml(_linkRiseDoProduto(p),'URL')):''}
         ${p.linkBdoc?dl2('Link BDOC Firjan',`<a href="${esc(p.linkBdoc)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);text-decoration:underline;word-break:break-all;font-size:12.5px">🔗 ${esc(p.linkBdoc)}</a>`):''}
         ${p.prazObs?dl2('Obs. Prazo',`<em style="color:var(--mu)">${p.prazObs}</em>`):''}
       </div>
@@ -7968,7 +7980,7 @@ function _linkSpDoProduto(p){
 // Link clicável para o card e o detalhe; abre em nova aba sem abrir o card junto
 function _linkSpHtml(url){
   if(!url) return '';
-  return `<a class="link-sp" href="${esc(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" title="Abrir a pasta do projeto no SharePoint (nova janela)">${icL('link')}<span>Pasta no SharePoint</span></a>`;
+  return `<a class="link-sp" href="${esc(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" title="Abrir a pasta do projeto no SharePoint (nova janela)">${icL('folder-up')}<span>SharePoint</span></a>`;
 }
 
 // Link Produto (campo linkRise no banco; só http/https) e link clicável no mesmo estilo do SharePoint
@@ -7976,9 +7988,9 @@ function _linkRiseDoProduto(p){
   const url = p?.linkRise || '';
   return /^https?:\/\//i.test(url) ? url : '';
 }
-function _linkRiseHtml(url){
+function _linkRiseHtml(url, txt='Link Produto'){
   if(!url) return '';
-  return `<a class="link-sp" href="${esc(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" title="Abrir o link do produto (nova janela)">${icL('link')}<span>Link Produto</span></a>`;
+  return `<a class="link-sp" href="${esc(url)}" target="_blank" rel="noopener noreferrer" draggable="false" onclick="event.stopPropagation()" onmousedown="event.stopPropagation()" title="Abrir o link do produto (nova janela)">${icL('link')}<span>${txt}</span></a>`;
 }
 
 function abrirProjInfo(id){
@@ -8053,7 +8065,6 @@ function openNew(){
   const _idTipo=document.getElementById('fIdCursoTipo');if(_idTipo)_idTipo.value='';
   const _idInp=document.getElementById('fIdCurso');if(_idInp){_idInp.value='';_idInp.style.display='none';}
   buildRecChips([]);
-  iso2dma(td(),'fcr');
   ['fi','fp','fte'].forEach(p=>iso2dma('',p));
   // Garantir campo prazo desbloqueado ao abrir novo projeto
   ['fp_d','fp_m','fp_a'].forEach(id=>{
@@ -8097,7 +8108,6 @@ function openEdit(id){
   // Atualizar estado do campo prazo conforme recursos do projeto
   setTimeout(atualizarEstadoPrazo, 0);
   document.getElementById('fcol').value=p.col;
-  iso2dma(p.criado||td(),'fcr');
   iso2dma(p.inicio||'','fi');
   iso2dma(p.prazo||'','fp');
   iso2dma(p.termino||'','fte');
@@ -8190,7 +8200,7 @@ async function salvar(){
     id:editId||novoId, nome, projCadId,
     recursos:getSelectedRecs(), desc:projAnterior?.desc||'',
     col, resps,
-    criado:getDateField('fcr')||td(),
+    criado:projAnterior?.criado||td(),   // automática: hoje no produto novo; mantém a original ao editar
     inicio, prazo, termino:getDateField('fte'),
     pct, prazObs:document.getElementById('fpo').value,
     cancelado:editId?(projAnterior?.cancelado||false):false,
