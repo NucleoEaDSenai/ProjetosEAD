@@ -244,6 +244,12 @@ body.dark .av-tip{background:#E2E8F0;color:#0F172A}
 #respChips .resp-chip{font-family:inherit;color:var(--txt);padding:3px 11px 3px 3px;gap:6px;font-size:12px;min-height:30px}
 #respChips .resp-chip.sel{color:#fff}
 body.dark #respChips .resp-chip.sel{color:#0F1115}
+/* Ex-integrante: cinza tracejado + etiqueta "saiu da equipe" */
+#respChips .resp-chip-ex{border-style:dashed;opacity:.85}
+#respChips .resp-chip-ex.sel{background:#64748B;border-color:#64748B;color:#fff}
+.resp-ex-tag{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;padding:1px 6px;border-radius:8px;background:rgba(100,116,139,.18);color:var(--mu)}
+#respChips .resp-chip-ex.sel .resp-ex-tag{background:rgba(255,255,255,.25);color:#fff}
+body.dark #respChips .resp-chip-ex.sel{color:#fff}
 .resp-av{width:24px;height:24px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0;letter-spacing:.2px}
 #respChips{display:block}
 .resp-grupo{margin-bottom:12px}
@@ -2950,6 +2956,10 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
 //  CONSTANTS
 // ══════════════════════════════════════════════
 const NOMES = ['Tatiana','Ana Paula','Amanda','Gabriel','Pedro','Maycon','Liderança Flavia','Liderança Julia','Liderança Emilia','RPCI - Cristina (DI)','RPCI - Carla (DI)','RPCI - Leo (DM)','RPCI - Mazza (DM)','RPCI - Rubio (RT)','RPCI - Débora (RT)','RPCI - Patricia (RT)'];
+// Ex-integrantes: saíram da equipe. Continuam em NOMES (cores/histórico), mas não podem ser escolhidos
+// em produtos novos. Nos produtos em que já estavam, aparecem em "Ex-integrantes", marcados como "saiu da equipe".
+const EX_EQUIPE = ['RPCI - Cristina (DI)'];
+const NOMES_ATIVOS = NOMES.filter(n => !EX_EQUIPE.includes(n));
 
 // Categorias de Projetos da Transpetro (campo "academia" no banco)
 const CATEGORIAS_PROJETO = ['ECorp','PQDT','PQTM'];
@@ -7129,21 +7139,25 @@ const RESP_GRUPOS = [
   {titulo:'Liderança',             ic:'users',   tem: n => /^Liderança\b/i.test(n)},
   {titulo:'Estagiários(as)',       ic:'graduation', tem: n => ['Pedro','Maycon'].includes(n)},
 ];
-function buildRespChips(selected){
+// selected: equipe salva do produto · nasEtapas: nomes que são responsáveis por alguma atividade do produto
+function buildRespChips(selected, nasEtapas){
   const sel = selected || [];
+  // Ex-integrante aparece só no produto em que já estava (na equipe ou numa atividade), mesmo desmarcado
+  const exNoProduto = EX_EQUIPE.filter(n => sel.includes(n) || (nasEtapas||[]).includes(n));
   // Nomes salvos que não estão mais em NOMES continuam aparecendo (em "Outros") para não sumirem ao salvar
-  const todos = [...NOMES, ...sel.filter(n => !NOMES.includes(n))];
+  const todos = [...NOMES_ATIVOS, ...sel.filter(n => !NOMES.includes(n))];
   const usados = new Set();
   const grupos = RESP_GRUPOS.map(g => { const nomes = todos.filter(n => !usados.has(n) && g.tem(n)); nomes.forEach(n => usados.add(n)); return {...g, nomes}; });
   const outros = todos.filter(n => !usados.has(n));
   if(outros.length) grupos.push({titulo:'Outros', ic:'user', nomes:outros});
-  const chip = n => { const on = sel.includes(n);
-    return `<button type="button" class="resp-chip${on?' sel':''}" data-nome="${esc(n)}" aria-pressed="${on}" onclick="toggleResp(this)">`
-      + `<span class="resp-av" aria-hidden="true" style="${_avEstilo(n)}">${esc(_atrIniciais(n))}</span>${esc(n)}</button>`; };
+  if(exNoProduto.length) grupos.push({titulo:'Ex-integrantes', ic:'user', nomes:exNoProduto, ex:true});
+  const chip = (n, ex) => { const on = sel.includes(n);
+    return `<button type="button" class="resp-chip${on?' sel':''}${ex?' resp-chip-ex':''}" data-nome="${esc(n)}" aria-pressed="${on}" onclick="toggleResp(this)"${ex?` title="${esc(n)} saiu da equipe. Continua neste produto para manter o histórico."`:''}>`
+      + `<span class="resp-av" aria-hidden="true" style="${_avEstilo(n)}">${esc(_atrIniciais(n))}</span>${esc(n)}${ex?'<span class="resp-ex-tag">saiu da equipe</span>':''}</button>`; };
   document.getElementById('respChips').innerHTML = grupos.filter(g => g.nomes.length).map(g => `
     <div class="resp-grupo">
       <div class="rec-grupo">${icL(g.ic)} ${esc(g.titulo)}</div>
-      <div class="resp-wrap">${g.nomes.map(chip).join('')}</div>
+      <div class="resp-wrap">${g.nomes.map(n => chip(n, g.ex)).join('')}</div>
     </div>`).join('');
 }
 
@@ -8115,7 +8129,7 @@ function openEdit(id){
   document.getElementById('fLinkRise').value=p.linkRise||'';
   const _lbEl=document.getElementById('fLinkBdoc');if(_lbEl)_lbEl.value=p.linkBdoc||'';
   stab(0,document.querySelectorAll('.tab')[0]);
-  buildRespChips(p.resps||[]);
+  buildRespChips(p.resps||[], (p.etapas||[]).flatMap(e => [e.r, ...(e.rExtras||[])]));
   // Destrava após carregar os chips — buildEF vai carregar as etapas corretas do projeto
   _efEtapasLockadas = false;
   // Projeto já existente COM etapas salvas: tratar como personalizado por padrão.
@@ -10943,7 +10957,7 @@ function buildHomologCard(p){
   ].filter(Boolean);
   const resumo = itens.length ? `<div class="hom-resumo">${itens.map(([l,v]) => `<span class="hom-resumo-item"><span class="hom-resumo-label">${l}:</span><span class="hom-resumo-val">${v}</span></span>`).join('')}</div>` : '';
 
-  const PESSOAS = ['', ...NOMES];  // equipe da Transpetro
+  const PESSOAS = ['', ...NOMES_ATIVOS];  // equipe da Transpetro (ex-integrantes gravados continuam aparecendo)
 
   return `
   <div class="hom-card hom-c-${_HOM_ST[st].cls}" id="homcard_${p.id}">
