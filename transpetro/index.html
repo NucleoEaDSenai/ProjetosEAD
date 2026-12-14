@@ -253,6 +253,14 @@ body.dark #respChips .resp-chip-ex.sel{color:#fff}
 .resp-av{width:24px;height:24px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0;letter-spacing:.2px}
 #respChips{display:block}
 .resp-grupo{margin-bottom:12px}
+/* Responsável(is) no detalhe do card */
+.det-eq{display:flex;flex-direction:column;gap:5px}
+.det-eq-linha{display:flex;align-items:flex-start;gap:6px}
+.det-eq-sig{flex-shrink:0;min-width:32px;margin-top:3px;padding:2px 5px;border-radius:5px;background:rgba(37,99,235,.12);color:var(--blue);font-size:10px;font-weight:800;letter-spacing:.3px;text-align:center;cursor:help}
+.det-eq-nomes{display:flex;flex-wrap:wrap;gap:4px}
+.det-eq-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 2px;border-radius:20px;border:1px solid var(--bdr);background:var(--s2);color:var(--txt);font-size:11.5px;font-weight:500}
+.det-eq-chip .resp-av{width:20px;height:20px;font-size:9px}
+.det-eq-chip.ex{border-style:dashed;opacity:.8}
 .resp-grupo .rec-grupo{margin:0 0 4px}
 /* PROGRESS */
 .pw{display:flex;align-items:center;gap:6px}
@@ -5626,7 +5634,7 @@ function openDet(id, opts){
 
       </div>
       <div>
-        ${dl2('Responsável(is)','<div style="font-size:11.5px">'+((p.resps||[]).join(', ')||'—')+'</div>')}
+        ${dl2('Responsável(is)',detEquipeHtml(p.resps))}
         ${dl2('Progresso',progH(p,'110px'))}
         ${_linkSpDoProduto(p)?dl2('Link SharePoint',_linkSpHtml(_linkSpDoProduto(p))):''}
         ${_linkRiseDoProduto(p)?dl2('Link Produto',_linkRiseHtml(_linkRiseDoProduto(p),'URL')):''}
@@ -7133,12 +7141,31 @@ function getSelectedRecs(){
 }
 // Grupos da aba Equipe do formulário. Quem não se encaixa em nenhum grupo aparece em "Outros".
 const RESP_GRUPOS = [
-  {titulo:'Designer Instrucional', ic:'pencil',  tem: n => ['Ana Paula','Amanda'].includes(n) || /^RPCI\b.*\(DI\)/i.test(n)},
-  {titulo:'Designer Multimídia',   ic:'monitor', tem: n => n === 'Gabriel' || /^RPCI\b.*\(DM\)/i.test(n)},
-  {titulo:'Revisor(a)',            ic:'book-open', tem: n => n === 'Tatiana' || /^RPCI\b.*\(RT\)/i.test(n)},
-  {titulo:'Liderança',             ic:'users',   tem: n => /^Liderança\b/i.test(n)},
-  {titulo:'Estagiários(as)',       ic:'graduation', tem: n => ['Pedro','Maycon'].includes(n)},
+  {titulo:'Designer Instrucional', sig:'DI',  ic:'pencil',  tem: n => ['Ana Paula','Amanda'].includes(n) || /^RPCI\b.*\(DI\)/i.test(n)},
+  {titulo:'Designer Multimídia',   sig:'DM',  ic:'monitor', tem: n => n === 'Gabriel' || /^RPCI\b.*\(DM\)/i.test(n)},
+  {titulo:'Revisor(a)',            sig:'RT',  ic:'book-open', tem: n => n === 'Tatiana' || /^RPCI\b.*\(RT\)/i.test(n)},
+  {titulo:'Liderança',             sig:'LP',  ic:'users',   tem: n => /^Liderança\b/i.test(n)},
+  {titulo:'Estagiários(as)',       sig:'EST', ic:'graduation', tem: n => ['Pedro','Maycon'].includes(n)},
 ];
+// Separa uma lista de nomes nos grupos acima (na ordem dos grupos); quem sobra vai para "Outros"
+function _agruparResps(nomes){
+  const usados = new Set();
+  const grupos = RESP_GRUPOS.map(g => { const ns = nomes.filter(n => !usados.has(n) && g.tem(n)); ns.forEach(n => usados.add(n)); return {...g, nomes:ns}; });
+  const outros = nomes.filter(n => !usados.has(n));
+  if(outros.length) grupos.push({titulo:'Outros', sig:'OUT', ic:'user', nomes:outros});
+  return grupos;
+}
+// Responsável(is) no detalhe do card: mesmos grupos da aba Equipe, com a sigla do grupo à esquerda
+function detEquipeHtml(resps){
+  const lista = resps || [];
+  if(!lista.length) return '—';
+  const ex = lista.filter(n => EX_EQUIPE.includes(n));
+  const grupos = _agruparResps(lista.filter(n => !EX_EQUIPE.includes(n)));
+  if(ex.length) grupos.push({titulo:'Ex-integrantes', sig:'EX', nomes:ex, ex:true});
+  const chip = (n, eh) => `<span class="det-eq-chip${eh?' ex':''}"${eh?` title="${esc(n)} saiu da equipe"`:''}><span class="resp-av" aria-hidden="true" style="${_avEstilo(n)}">${esc(_atrIniciais(n))}</span>${esc(n)}</span>`;
+  return `<div class="det-eq">${grupos.filter(g => g.nomes.length).map(g =>
+    `<div class="det-eq-linha"><span class="det-eq-sig" title="${esc(g.titulo)}" aria-label="${esc(g.titulo)}">${g.sig}</span><div class="det-eq-nomes">${g.nomes.map(n => chip(n, g.ex)).join('')}</div></div>`).join('')}</div>`;
+}
 // selected: equipe salva do produto · nasEtapas: nomes que são responsáveis por alguma atividade do produto
 function buildRespChips(selected, nasEtapas){
   const sel = selected || [];
@@ -7146,10 +7173,7 @@ function buildRespChips(selected, nasEtapas){
   const exNoProduto = EX_EQUIPE.filter(n => sel.includes(n) || (nasEtapas||[]).includes(n));
   // Nomes salvos que não estão mais em NOMES continuam aparecendo (em "Outros") para não sumirem ao salvar
   const todos = [...NOMES_ATIVOS, ...sel.filter(n => !NOMES.includes(n))];
-  const usados = new Set();
-  const grupos = RESP_GRUPOS.map(g => { const nomes = todos.filter(n => !usados.has(n) && g.tem(n)); nomes.forEach(n => usados.add(n)); return {...g, nomes}; });
-  const outros = todos.filter(n => !usados.has(n));
-  if(outros.length) grupos.push({titulo:'Outros', ic:'user', nomes:outros});
+  const grupos = _agruparResps(todos);
   if(exNoProduto.length) grupos.push({titulo:'Ex-integrantes', ic:'user', nomes:exNoProduto, ex:true});
   const chip = (n, ex) => { const on = sel.includes(n);
     return `<button type="button" class="resp-chip${on?' sel':''}${ex?' resp-chip-ex':''}" data-nome="${esc(n)}" aria-pressed="${on}" onclick="toggleResp(this)"${ex?` title="${esc(n)} saiu da equipe. Continua neste produto para manter o histórico."`:''}>`
