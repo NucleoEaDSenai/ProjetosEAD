@@ -818,6 +818,22 @@ body.dark .btn-lim-n{background:#F9C4C9;color:#3B0D12}
 .ls-item input{width:16px;height:16px;accent-color:var(--blue);margin:0;flex-shrink:0}
 .ls-item small{margin-left:auto;font-size:11px;color:var(--mu);font-weight:500;white-space:nowrap}
 .ls-nada{padding:24px;text-align:center;color:var(--mu);font-size:12.5px}
+/* Caixa de seleção com busca (Nome do Projeto / Nome do Produto) */
+.selb{position:relative;min-width:0}
+.selb-btn{width:100%;display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer;font-family:inherit}
+.selb-btn .ic{width:15px;height:15px;color:var(--mu);flex-shrink:0;margin-left:auto}
+.selb-btn[aria-expanded="true"]{border-color:var(--blue)}
+.selb-txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.selb-txt.vazio{color:var(--mu)}
+.selb-pop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--surface);border:1px solid var(--bdr);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.14);overflow:hidden}
+.selb-lista{max-height:280px;overflow:auto;padding:4px;overscroll-behavior:contain}
+.selb-item{display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:13px}
+.selb-item.ativo{background:var(--s2)}
+.selb-item.sel{font-weight:700;color:var(--blue)}
+.selb-rot{min-width:0}
+.selb-item .ic{width:14px;height:14px;margin-left:auto;flex-shrink:0}
+.selb-item mark{background:#FEF3C7;color:inherit;border-radius:2px;padding:0 1px}
+body.dark .selb-item mark{background:rgba(255,202,40,.25)}
 @media (max-width:640px){.ls-box{grid-template-columns:1fr;height:auto}.ls-cats{flex-direction:row;flex-wrap:wrap;border-right:none;border-bottom:1px solid var(--bdr)}.ls-cat{width:auto}.ls-lista{max-height:260px}}
 .nome-final{font-size:11.5px;color:var(--mu);margin-top:5px}
 .nome-final b{color:var(--txt);font-weight:700}
@@ -2754,13 +2770,13 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
     <div id="tab0">
       <div class="fg2">
         <div class="fg ff">
-          <label class="fl" for="fProj">Nome do Projeto *</label>
+          <label class="fl" for="fProj_btn">Nome do Projeto *</label>
           <div style="display:flex;gap:6px;align-items:center">
             <select class="fs" id="fProj" style="flex:1;min-width:0" onchange="onChangeProjSel()" aria-required="true" aria-label="Projeto do produto"></select>
             <button type="button" class="btn bg2 bsm" onclick="openNovoCadProj(true)" title="Cadastrar um novo projeto">+ novo</button>
           </div>
         </div>
-        <div class="fg ff"><label class="fl" for="fn">Nome do Produto *</label><select class="fs" id="fn" aria-required="true" onchange="_nomeFinalUpd()"></select></div>
+        <div class="fg ff"><label class="fl" for="fn_btn">Nome do Produto *</label><select class="fs" id="fn" aria-required="true" onchange="_nomeFinalUpd()" aria-label="Nome do produto"></select></div>
         <div class="fg ff">
           <label class="fl" for="fSufixo">Sufixo do Produto *</label>
           <input class="fi" id="fSufixo" maxlength="40" autocomplete="off" aria-required="true" aria-describedby="fNomeFinal" oninput="_nomeFinalUpd()" style="text-transform:uppercase">
@@ -6618,6 +6634,7 @@ function buildNomeProdutoSelect(atual){
   el.innerHTML = '<option value="">— Selecione o produto —</option>' + extra
     + NOMES_PRODUTO.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
   el.value = base || '';
+  _sbSync('fn');
   const suf = document.getElementById('fSufixo');
   if(suf) suf.value = sufixo;
   _nomeFinalUpd();
@@ -6641,6 +6658,123 @@ function _nomeFinalUpd(){
     ? `Nome final: <b>${esc(base + SEP_SUFIXO + suf)}</b>`
     : 'Nome final: escolha o nome do produto e digite o sufixo';
 }
+
+// ── CAIXA DE SELEÇÃO COM BUSCA (Nome do Projeto / Nome do Produto) ──
+// O <select> original continua existindo (escondido) e guarda o valor: quem lê .value, monta as
+// opções ou escuta onchange não muda. Por cima dele fica um botão + painel com busca.
+// Busca igual à das Linhas de serviço: ignora acentos e maiúsculas, termos em qualquer ordem.
+const _SB = {};   // estado por select: {ativo, visiveis}
+function _sbCriar(id, placeholder){
+  const sel = document.getElementById(id); if(!sel || document.getElementById(id+'_sb')) return;
+  sel.hidden = true; sel.tabIndex = -1;
+  const rotulo = sel.getAttribute('aria-label') || '';
+  sel.insertAdjacentHTML('afterend', `
+    <div class="selb" id="${id}_sb" style="${sel.style.cssText}">
+      <button type="button" class="fs selb-btn" id="${id}_btn" aria-haspopup="listbox" aria-expanded="false" onclick="_sbAlternar('${id}')" onkeydown="_sbTeclaBtn(event,'${id}')">
+        <span class="selb-txt" id="${id}_txt"></span><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+      </button>
+      <div class="selb-pop" id="${id}_pop" hidden>
+        <div class="ls-busca"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="${id}_q" type="search" placeholder="${esc(placeholder)}" autocomplete="off" role="combobox" aria-expanded="true"
+            aria-controls="${id}_lista" aria-autocomplete="list" aria-label="${esc('Buscar ' + rotulo.toLowerCase())}"
+            oninput="_SB['${id}'].ativo=0;_sbRender('${id}')" onkeydown="_sbTecla(event,'${id}')">
+        </div>
+        <div class="selb-lista" id="${id}_lista" role="listbox" aria-label="${esc(rotulo)}"></div>
+      </div>
+    </div>`);
+  _SB[id] = {ativo:0, visiveis:[]};
+  _sbSync(id);
+}
+// Atualiza o texto do botão com a opção escolhida no <select>
+function _sbSync(id){
+  const sel = document.getElementById(id), txt = document.getElementById(id+'_txt'); if(!sel || !txt) return;
+  const op = sel.selectedOptions[0];
+  txt.textContent = op ? op.textContent : '';
+  txt.classList.toggle('vazio', !sel.value);
+}
+function _sbAlternar(id){ document.getElementById(id+'_pop')?.hidden ? _sbAbrir(id) : _sbFechar(id); }
+function _sbAbrir(id){
+  Object.keys(_SB).forEach(o => o !== id && _sbFechar(o));
+  const sel = document.getElementById(id), q = document.getElementById(id+'_q');
+  document.getElementById(id+'_pop').hidden = false;
+  document.getElementById(id+'_btn').setAttribute('aria-expanded','true');
+  q.value = '';
+  const ops = [...sel.options].filter(o => o.value);
+  _SB[id].ativo = Math.max(0, ops.findIndex(o => o.value === sel.value));   // já começa na opção atual
+  _sbRender(id);
+  q.focus();
+}
+function _sbFechar(id, focarBtn){
+  const pop = document.getElementById(id+'_pop'); if(!pop || pop.hidden) return;
+  pop.hidden = true;
+  document.getElementById(id+'_btn').setAttribute('aria-expanded','false');
+  if(focarBtn) document.getElementById(id+'_btn').focus();
+}
+function _sbRender(id){
+  const sel = document.getElementById(id), q = document.getElementById(id+'_q').value;
+  const st = _SB[id];
+  st.visiveis = [...sel.options].filter(o => o.value && buscarFlex(o.textContent, q));
+  if(st.ativo >= st.visiveis.length) st.ativo = Math.max(0, st.visiveis.length - 1);
+  const termos = _normBusca(q).trim().split(/\s+/).filter(Boolean);
+  // Destaca os termos ignorando acentos: compara letra a letra no texto normalizado
+  const realce = txt => {
+    if(!termos.length) return esc(txt);
+    const norm = _normBusca(txt), marca = new Array(txt.length).fill(false);
+    termos.forEach(t => { let i = norm.indexOf(t); while(i >= 0){ for(let k=i; k<i+t.length; k++) marca[k] = true; i = norm.indexOf(t, i+1); } });
+    let out = '', dentro = false;
+    [...txt].forEach((ch, k) => {
+      if(marca[k] && !dentro){ out += '<mark>'; dentro = true; }
+      if(!marca[k] && dentro){ out += '</mark>'; dentro = false; }
+      out += esc(ch);
+    });
+    return out + (dentro ? '</mark>' : '');
+  };
+  const lista = document.getElementById(id+'_lista');
+  lista.innerHTML = st.visiveis.length
+    ? st.visiveis.map((o,k) => `<div class="selb-item${k===st.ativo?' ativo':''}${o.value===sel.value?' sel':''}" id="${id}_op${k}" role="option" aria-selected="${o.value===sel.value}"
+        onmousedown="event.preventDefault()" onclick="_sbEscolher('${id}',${k})" onmousemove="_sbAtivar('${id}',${k})"><span class="selb-rot">${realce(o.textContent)}</span>${o.value===sel.value?'<svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>':''}</div>`).join('')
+    : `<div class="ls-nada">Nada encontrado${q.trim() ? ` para “${esc(q.trim())}”` : ''}.</div>`;
+  const qEl = document.getElementById(id+'_q');
+  if(st.visiveis.length){ qEl.setAttribute('aria-activedescendant', id+'_op'+st.ativo); document.getElementById(id+'_op'+st.ativo)?.scrollIntoView({block:'nearest'}); }
+  else qEl.removeAttribute('aria-activedescendant');
+}
+function _sbAtivar(id, k){
+  const st = _SB[id]; if(st.ativo === k) return;
+  document.getElementById(id+'_op'+st.ativo)?.classList.remove('ativo');
+  st.ativo = k;
+  document.getElementById(id+'_op'+k)?.classList.add('ativo');
+  document.getElementById(id+'_q').setAttribute('aria-activedescendant', id+'_op'+k);
+}
+function _sbEscolher(id, k){
+  const op = _SB[id].visiveis[k]; if(!op) return;
+  const sel = document.getElementById(id);
+  const mudou = sel.value !== op.value;
+  sel.value = op.value;
+  _sbSync(id);
+  _sbFechar(id, true);
+  if(mudou) sel.dispatchEvent(new Event('change', {bubbles:true}));
+}
+function _sbTecla(e, id){
+  const st = _SB[id], n = st.visiveis.length;
+  if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    e.preventDefault(); if(!n) return;
+    st.ativo = (st.ativo + (e.key === 'ArrowDown' ? 1 : -1) + n) % n; _sbRender(id);
+  } else if(e.key === 'Enter'){ e.preventDefault(); _sbEscolher(id, st.ativo); }
+  else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); _sbFechar(id, true); }
+  else if(e.key === 'Tab'){ _sbFechar(id); }
+}
+// No botão fechado: seta para baixo, Enter ou Espaço abrem a lista
+function _sbTeclaBtn(e, id){
+  if(['ArrowDown','ArrowUp'].includes(e.key)){ e.preventDefault(); _sbAbrir(id); }
+}
+// Clique fora fecha
+document.addEventListener('mousedown', e => {
+  Object.keys(_SB).forEach(id => { const box = document.getElementById(id+'_sb'); if(box && !box.contains(e.target)) _sbFechar(id); });
+});
+document.addEventListener('DOMContentLoaded', () => {
+  _sbCriar('fProj', 'Buscar projeto…');
+  _sbCriar('fn', 'Buscar produto…');
+});
 
 // ── LINHAS DE SERVIÇO (formulário do produto): chips + categorias + busca + lista ──
 let _recSel = [];      // linhas selecionadas, na ordem em que foram escolhidas
@@ -7820,6 +7954,7 @@ function buildProjSelect(selId){
     (orfao ? `<option value="" selected>⚠️ Projeto removido — selecione outro</option>`
            : `<option value="">— Selecione o projeto —</option>`) +
     ordenados.map(c => `<option value="${esc(c.id)}" ${c.id===selId?'selected':''}>${esc(c.nome)}</option>`).join('');
+  _sbSync('fProj');
 }
 
 // Troca de projeto no formulário do produto. Descrição/Objetivo/Público-Alvo saíram do formulário
@@ -8133,7 +8268,7 @@ function openNew(){
   _efTemplateTrocado = false;
   buildEF(ETPS_DEF.map(e=>({...e,prazo:null})));
   document.getElementById('ovNew').classList.add('on');
-  setTimeout(()=>{const f=document.getElementById('fProj');if(f)f.focus();},80);
+  setTimeout(()=>{const f=document.getElementById('fProj_btn');if(f)f.focus();},80);
 }
 
 function openEdit(id){
@@ -8188,6 +8323,7 @@ async function salvar(){
   // Card com projeto que foi excluído (órfão) também precisa escolher outro.
   if(!projCadId && (!editId || _projAntes?.projCadId)){
     stab(0,document.querySelectorAll('.tab')[0]);
+    document.getElementById('fProj_btn')?.focus();
     showToast('❌ Selecione o projeto do produto');return;
   }
   if(projCadId && !CADPROJ.some(c=>c.id===projCadId)){
@@ -8196,7 +8332,7 @@ async function salvar(){
     showToast('❌ O projeto selecionado foi excluído — escolha outro');return;
   }
   const nomeBase=document.getElementById('fn').value.trim();
-  if(!nomeBase){stab(0,document.querySelectorAll('.tab')[0]);document.getElementById('fn')?.focus();showToast('❌ Selecione o nome do produto');return;}
+  if(!nomeBase){stab(0,document.querySelectorAll('.tab')[0]);document.getElementById('fn_btn')?.focus();showToast('❌ Selecione o nome do produto');return;}
   // Nome final = "NOME - SUFIXO". Nome antigo (fora da lista) é mantido como está.
   const sufixo=_limparSufixo(document.getElementById('fSufixo')?.value);
   if(!_nomeLegadoNoForm() && !sufixo){stab(0,document.querySelectorAll('.tab')[0]);document.getElementById('fSufixo')?.focus();showToast('❌ Informe o sufixo do produto');return;}
