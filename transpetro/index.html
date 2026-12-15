@@ -3144,7 +3144,7 @@ const PRIO_MAP = {
 // Não aparece enquanto o card está aguardando material base (lá vale a contagem de espera).
 function atrasoEqBadge(p, eq){
   if(!(eq > 0) || (_aguardandoMaterialBase(p) && diasAguardandoMaterial(p) > 0)) return '';
-  const txt = `At. Equipe: ${eq} dia${eq===1?'':'s'}`;
+  const txt = `Atraso Equipe: ${eq} dia${eq===1?'':'s'}`;
   return `<span class="prio-badge atraso-eq-badge" title="Atraso da equipe: ${eq} dia${eq===1?'':'s'}" aria-label="${txt}">${icL('users')} ${txt}</span>`;
 }
 function prioBadge(prio){
