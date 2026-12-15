@@ -12597,7 +12597,7 @@ async function duplicarProjeto(id){
     showToast('⚠️ Sem conexão com o servidor — não foi possível duplicar o produto. Tente de novo.');
     return;
   }
-  novo.nome = 'Cópia de ' + orig.nome;
+  novo.nome = orig.nome + SEP_SUFIXO + 'DUPLICADO';   // "PICV - ARROZ" → "PICV - ARROZ - DUPLICADO" (entra no sufixo, editável)
   novo.criado = td();
   novo.cancelado = false; novo.cancelEm = ''; novo.cancelMotivo = '';
   novo.termino = ''; novo.pct = 0; novo.col = 0;
