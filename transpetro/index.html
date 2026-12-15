@@ -307,11 +307,16 @@ body.dark #respChips .resp-chip-ex.sel{color:#fff}
 .tab.on{color:var(--red);border-bottom-color:var(--red);font-weight:700}
 /* ETAPA TABLE */
 .et{width:100%;border-collapse:collapse;font-size:12px}
-#etapasForm{overflow-x:auto}
+/* Sem overflow próprio: assim o cabeçalho "gruda" (sticky) no topo do corpo do modal ao rolar.
+   Se a tabela não couber na largura, quem rola de lado é o corpo do modal (#ovNew .mbody). */
+#etapasForm .et-fixo th{position:sticky;top:-20px;z-index:2}  /* -20px = padding do .mbody: gruda colado na borda de cima */
 .et td.ef-dt,.et th.ef-dt-th{padding-right:11px}
 .et td.ef-du,.et th.ef-du{padding-right:9px}
 .et td.ef-resp,.et th.ef-resp{padding-right:24px}  /* afasta Responsável de Data Inicial */  /* separa Data Inicial de Data Final */  /* Data Inicial e Data Final com DD/MM/AAAA: em telas estreitas a tabela rola de lado */
 .et th{background:var(--s2);padding:7px 9px;text-align:left;font-weight:700;font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--mu)}
+.det-cab-fixo{position:sticky;top:var(--det-hd,0px);z-index:3;overflow:hidden}
+.det-cab-fixo table{table-layout:fixed}
+.det-cab-on .det-cab-fixo{box-shadow:0 4px 8px rgba(0,0,0,.08)}
 .et td{padding:6px 9px;border-bottom:1px solid var(--bdr);vertical-align:middle}
 .et tr:last-child td{border-bottom:none}
 .et tr.done-row td{background:#F0FDF4}
@@ -5664,9 +5669,13 @@ function openDet(id, opts){
       Atividades de Desenvolvimento
       <span style="font-weight:400;font-size:11px;color:var(--mu);margin-left:8px">Marque ✓ para concluir · Responsáveis e datas são alterados em Editar</span>
     </div>
-    <div style="overflow-x:auto">
+    <!-- Cabeçalho fixo: cópia do cabeçalho fora da área com rolagem lateral, presa (sticky) abaixo do título do card -->
+    <div class="det-cab-box">
+      <div class="det-cab-fixo" aria-hidden="true"><table class="et"><thead><tr><th class="et-num">#</th><th>Atividade</th><th>Responsável</th><th>Data Inicial</th><th title="Dias úteis da data inicial até a data final (contando os dois dias)">Duração - Dias Úteis</th><th>Data Final</th><th>Término Real</th><th>Situação</th><th>Observação</th></tr></thead></table></div>
+      <div class="det-cab-rol" style="overflow-x:auto">
     <table class="et"><thead><tr><th class="et-num">#</th><th>Atividade</th><th>Responsável</th><th>Data Inicial</th><th title="Dias úteis da data inicial até a data final (contando os dois dias)">Duração - Dias Úteis</th><th>Data Final</th><th>Término Real</th><th>Situação</th><th>Observação</th></tr></thead>
     <tbody>${eRows}</tbody></table></div>
+    </div>
     <div class="coments-area">
       ${(p.medicaoItens||[]).length ? `
       <hr class="dv" style="margin:18px 0 14px">
@@ -5748,6 +5757,7 @@ function openDet(id, opts){
      ${!p.cancelado && ehLideranca()?`<button class="btn bgray" onclick="abrirCanc(${p.id})">Produto Cancelado</button>`:''}
   `;
   document.getElementById('ovDet').classList.add('on');
+  _detCabSync();
   if(!opts?.semFoco) setTimeout(()=>{const m=document.querySelector('#ovDet .modal');if(m)m.focus();},80);  // semFoco: atualização ao vivo não tira o cursor de quem digita
 }
 
@@ -7346,7 +7356,7 @@ function _renderEF(){
       </button>
     </div>
 
-    <table class="et">
+    <table class="et et-fixo">
       <thead><tr>
         <th class="et-num">#</th>
         <th style="width:28px;text-align:center">
@@ -11614,6 +11624,39 @@ function _fbAplicarProjeto(v){
   _agendarRender();
   if(remoto) _detAoMudarRemoto(novo.id, novo._updatedBy);
 }
+// ── CABEÇALHO FIXO da tabela de atividades do card ──
+// (Editar → Datas & Prazos usa só CSS: position:sticky em #etapasForm.)
+// No card a tabela é mais larga que o modal em telas comuns e rola de lado (overflow-x), o que impede
+// o sticky no próprio cabeçalho. Por isso há uma cópia do cabeçalho FORA da área que rola de lado:
+// ela gruda (sticky, sem script na rolagem vertical) e aqui só copiamos larguras e a rolagem lateral.
+function _detCabSync(){
+  const box = document.querySelector('#ovDet .det-cab-box'); if(!box) return;
+  const fixo = box.querySelector('.det-cab-fixo'), rol = box.querySelector('.det-cab-rol');
+  const orig = rol.querySelector('table'), copia = fixo.querySelector('table');
+  const mhd = document.querySelector('#ovDet .mhd');
+  box.style.setProperty('--det-hd', (mhd ? mhd.offsetHeight : 0) + 'px');   // gruda logo abaixo do título
+  copia.style.width = orig.offsetWidth + 'px';
+  const cels = copia.tHead.rows[0].cells;
+  [...orig.tHead.rows[0].cells].forEach((th, k) => {
+    const w = th.getBoundingClientRect().width + 'px';
+    cels[k].style.width = cels[k].style.minWidth = cels[k].style.maxWidth = w;
+  });
+  fixo.style.marginBottom = -orig.tHead.offsetHeight + 'px';   // a cópia fica por cima do cabeçalho original
+  fixo.scrollLeft = rol.scrollLeft;
+  rol.onscroll = () => { fixo.scrollLeft = rol.scrollLeft; };
+  _detCabSombra();
+}
+// Sombra embaixo do cabeçalho só quando ele está "flutuando" sobre as linhas
+function _detCabSombra(){
+  const box = document.querySelector('#ovDet .det-cab-box'); if(!box) return;
+  const fixo = box.querySelector('.det-cab-fixo'), orig = box.querySelector('.det-cab-rol table');
+  box.classList.toggle('det-cab-on', fixo.getBoundingClientRect().top > orig.getBoundingClientRect().top + 1);
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelector('#ovDet .modal')?.addEventListener('scroll', _detCabSombra, {passive:true});
+  window.addEventListener('resize', () => { if(document.getElementById('ovDet')?.classList.contains('on')) _detCabSync(); });
+});
+
 // Junta vários eventos seguidos (ex.: a carga inicial dispara um child_added por produto) em um só renderAll()
 let _renderPend = false;
 function _agendarRender(){
