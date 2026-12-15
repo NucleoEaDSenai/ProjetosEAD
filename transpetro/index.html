@@ -1534,6 +1534,9 @@ body.dark [style*="#A5B4FC" i]{border-color:var(--indigo-bd)!important}
 .sri+.sri{border-top:1px solid var(--bdr)}
 .sri:hover{background:var(--s2)}
 .sri-name{font-weight:600;font-size:13px}
+.sri-proj{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sri-proj .ic{width:12px;height:12px;flex-shrink:0}
+.sri-proj.sem{color:var(--mu);font-weight:600;font-style:italic;text-transform:none;letter-spacing:0}
 .sri-meta{font-size:11.5px;color:var(--mu);margin-top:2px}
 .sri-hl{background:#FEF3C7;border-radius:2px;padding:0 2px}
 body.dark .sri-hl{background:rgba(255,202,40,.25)}
@@ -11854,7 +11857,9 @@ function buscarGlobal(q){
     drop.classList.add('on'); return;
   }
   drop.innerHTML = res.map(p => {
+    const pr = projDoCard(p);   // projeto a que o produto pertence (acima do nome)
     return `<div class="sri" data-pid="${p.id}">
+      <div class="sri-proj${pr?'':' sem'}"${pr?` title="Projeto: ${esc(pr.nome)}"`:''}>${icL('folder')} ${pr ? hl(pr.nome) : 'Sem projeto'}</div>
       <div class="sri-name">${hl(p.nome)}</div>
       <div class="sri-meta">${sitBdg(p)} · ${esc((p.resps||[]).join(', ')||'—')}</div>
     </div>`;
