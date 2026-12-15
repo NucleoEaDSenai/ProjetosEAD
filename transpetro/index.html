@@ -820,6 +820,12 @@ body.dark .btn-lim-n{background:#F9C4C9;color:#3B0D12}
 .ls-nada{padding:24px;text-align:center;color:var(--mu);font-size:12.5px}
 /* Caixa de seleção com busca (Nome do Projeto / Nome do Produto) */
 .selb{position:relative;min-width:0}
+/* Botão "Novo projeto" ao lado do Nome do Projeto */
+.btn-novo-proj{display:inline-flex;align-items:center;gap:6px;align-self:stretch;flex-shrink:0;padding:0 14px;border:1px solid var(--info-bd);border-radius:7px;background:var(--info-bg);color:var(--info-fg);font-family:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,border-color .15s,box-shadow .15s}
+.btn-novo-proj .ic{width:15px;height:15px;stroke-width:2.6}
+.btn-novo-proj:hover{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(0,61,165,.25)}
+body.dark .btn-novo-proj:hover{color:#0F1115}
+.btn-novo-proj:active{transform:translateY(1px)}
 .selb-btn{width:100%;display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer;font-family:inherit}
 .selb-btn .ic{width:15px;height:15px;color:var(--mu);flex-shrink:0;margin-left:auto}
 .selb-btn[aria-expanded="true"]{border-color:var(--blue)}
@@ -2773,7 +2779,7 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
           <label class="fl" for="fProj_btn">Nome do Projeto *</label>
           <div style="display:flex;gap:6px;align-items:center">
             <select class="fs" id="fProj" style="flex:1;min-width:0" onchange="onChangeProjSel()" aria-required="true" aria-label="Projeto do produto"></select>
-            <button type="button" class="btn bg2 bsm" onclick="openNovoCadProj(true)" title="Cadastrar um novo projeto">+ novo</button>
+            <button type="button" class="btn-novo-proj" onclick="openNovoCadProj(true)" title="Cadastrar um novo projeto"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Novo projeto</button>
           </div>
         </div>
         <div class="fg ff"><label class="fl" for="fn_btn">Nome do Produto *</label><select class="fs" id="fn" aria-required="true" onchange="_nomeFinalUpd()" aria-label="Nome do produto"></select></div>
