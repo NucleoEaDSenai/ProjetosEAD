@@ -10168,8 +10168,8 @@ function _buildCargaCardPessoa(nome, projs, max, stOpen){
 
   const pct = Math.round(projs.length / max * 100);
   const overload = projs.length >= 5 || atrasados >= 2;
+  // Sem rótulo de carga (Atenção/Sobrecarga/regular/leve): a cor do número e da barra indica o momento
   const corStatus = atrasados > 0 ? 'var(--red)' : projs.length >= 5 ? 'var(--yel)' : 'var(--blue)';
-  const labelCarga = atrasados > 0 ? 'Atenção' : projs.length >= 5 ? 'Sobrecarga' : projs.length >= 3 ? 'Carga regular' : 'Carga leve';
   const corPessoal = NOME_CORES[nome] || corStatus;
   const uid = 'carga_' + nome.replace(/\W/g,'_');
   const isOpen = stOpen[uid] === true;
@@ -10194,7 +10194,6 @@ function _buildCargaCardPessoa(nome, projs, max, stOpen){
       </div>
       <div class="carga-info">
         <div class="carga-name">${nome}</div>
-        <div class="carga-load-label" style="color:${corStatus}">${labelCarga}</div>
       </div>
       <div class="carga-count-wrap">
         <div class="carga-count" style="color:${corStatus}">${projs.length}</div>
