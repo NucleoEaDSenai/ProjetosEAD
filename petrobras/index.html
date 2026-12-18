@@ -654,6 +654,9 @@ body.sb-mini .si:hover .si-ic,body.sb-mini .si:focus-visible .si-ic{transform:sc
 .motivo-ft{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 /* BADGE DIAS CLIENTE */
 .cl-dias{display:inline-flex;align-items:center;gap:4px;background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:700}
+.cl-dias.ok{background:#DCFCE7;border-color:#16A34A;color:#14532D}
+.dcard.dcard-ov{background:#FEE2E2}
+.dcard.dcard-ok{background:#DCFCE7}
 
 /* LOGIN */
 .ov-login{position:fixed;inset:0;background:rgba(13,13,13,.85);z-index:3000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
@@ -945,6 +948,39 @@ body.dark .ov-login .login-box{background:var(--surface)}
 body.dark .rec-chip{background:var(--s2);border-color:var(--bdr);color:var(--txt)}
 body.dark .rec-chip.sel{background:rgba(91,155,255,.2);border-color:var(--blue);color:var(--blue)}
 body.dark tr:hover td{background:rgba(255,255,255,.02)}
+/* Barras de rolagem e controles nativos (datas, selects) no tema escuro; o menu lateral é sempre escuro */
+body.dark{color-scheme:dark}
+.sb{color-scheme:dark}
+/* Cabeçalho/rodapé fixos dos modais e selo de sincronização tinham fundo branco fixo */
+body.dark .mhd,.dark .mft{background:var(--surface)}
+body.dark .fb-status{background:var(--surface);color:var(--txt);border-color:var(--bdr)}
+/* Botões e selos claros demais no fundo escuro */
+body.dark .bb{background:#2F6FE0}
+body.dark .bb:hover{background:#2459C2}
+body.dark .bd{background:rgba(220,38,38,.18);color:#FCA5A5}
+body.dark .bd:hover{background:rgba(220,38,38,.28)}
+body.dark .deq{background:rgba(220,38,38,.18);color:#FCA5A5}
+body.dark .dcl{background:rgba(234,88,12,.18);color:#FDBA74}
+body.dark .dok{background:rgba(22,163,74,.18);color:#86EFAC}
+/* Demais componentes com fundo branco fixo */
+body.dark .atraso-proj,.dark .hom-card,.dark .motivo-box,.dark .notif-panel,.dark .ms-dropdown,.dark .ms-search-wrap{background:var(--surface);color:var(--txt)}
+body.dark .notif-item.read{background:var(--surface)}
+body.dark .chip:not(.on),.dark .tl-legend{background:var(--s2);color:var(--txt)}
+body.dark .gt td.pj,.dark .gt tr td.pj{background:var(--surface)}
+body.dark .kpi-seg-btn.active{background:rgba(91,155,255,.18);color:var(--blue)}
+/* Ficha do projeto: linhas de etapa, cards de data e selos de situação */
+body.dark .et tr.done-row td{background:rgba(22,163,74,.07)}
+body.dark .et tr.ov-row td{background:rgba(220,38,38,.08)}
+body.dark .dcard.dcard-ov{background:rgba(220,38,38,.16)}
+body.dark .dcard.dcard-ok{background:rgba(22,163,74,.14)}
+body.dark .cl-dias{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.5);color:#FCD34D}
+body.dark .cl-dias.ok{background:rgba(22,163,74,.15);border-color:rgba(22,163,74,.55);color:#86EFAC}
+body.dark .b-and,body.dark .sit-and{background:rgba(245,158,11,.18);color:#FCD34D}
+body.dark .b-conc,body.dark .sit-done{background:rgba(22,163,74,.18);color:#86EFAC}
+body.dark .b-atq,body.dark .sit-ov{background:rgba(220,38,38,.18);color:#FCA5A5}
+body.dark .b-canc,body.dark .sit-pend{background:rgba(148,163,184,.15);color:#CBD5E1}
+body.dark .b-ag,body.dark .sit-wait{background:rgba(234,179,8,.16);color:#FDE68A}
+body.dark .fi:focus,.dark .fs:focus,.dark .fta:focus,.dark .fi-sm:focus,.dark .ii:focus,.dark .iis:focus,.dark .et-lb-input:focus{background:var(--surface)}
 
 /* ═══ BUSCA GLOBAL ═══ */
 .search-box{position:relative;display:flex;align-items:center}
@@ -4589,7 +4625,7 @@ function openDet(id){
             ${e.r==='cl' && !e.done && e.prazo
               ? `<span class="cl-dias">⏳ ${Math.max(0,Math.round((new Date()-new Date(e.prazo))/(864e5)))} dias em espera</span>`
               : e.r==='cl' && e.done && e.diasCl!=null
-                ? `<span class="cl-dias" style="background:#DCFCE7;border-color:#16A34A;color:#14532D">✓ ${e.diasCl} dias aguardado</span>`
+                ? `<span class="cl-dias ok">✓ ${e.diasCl} dias aguardado</span>`
                 : ''
             }`
         }
@@ -4616,8 +4652,8 @@ function openDet(id){
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
       <div class="dcard"><div class="dcard-l">📌 Criado</div><div class="dcard-v">${fd(p.criado)}</div></div>
       <div class="dcard"><div class="dcard-l">▶️ Início Real</div><div class="dcard-v">${fd(p.inicio)||'—'}</div></div>
-      <div class="dcard" style="${calcSit(p)==='atrasado'?'background:#FEE2E2':''}"><div class="dcard-l">🏁 Prazo</div><div class="dcard-v" style="${calcSit(p)==='atrasado'?'color:var(--red)':''}">${fd(p.prazo)}</div></div>
-      <div class="dcard" style="${p.termino?'background:#DCFCE7':''}"><div class="dcard-l">✅ Término</div><div class="dcard-v" style="${p.termino?'color:var(--green)':'color:var(--mu)'}">${fd(p.termino)||'—'}</div></div>
+      <div class="dcard${calcSit(p)==='atrasado'?' dcard-ov':''}"><div class="dcard-l">🏁 Prazo</div><div class="dcard-v" style="${calcSit(p)==='atrasado'?'color:var(--red)':''}">${fd(p.prazo)}</div></div>
+      <div class="dcard${p.termino?' dcard-ok':''}"><div class="dcard-l">✅ Término</div><div class="dcard-v" style="${p.termino?'color:var(--green)':'color:var(--mu)'}">${fd(p.termino)||'—'}</div></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
       ${_aguardandoMaterialBase(p) && diasAguardandoMaterial(p)>0
