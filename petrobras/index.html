@@ -2265,7 +2265,7 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
 // ══════════════════════════════════════════════
 //  CONSTANTS
 // ══════════════════════════════════════════════
-const NOMES = ['Tatiana','Thiago','Simone','Mariana','Mateus','Julia','Liderança Julia','Liderança Maria Emilia','Liderança Marise','Fatima','Liderança Fabiana','Claudio','Ana Paula','Patricia','Taynara','Maycon','RPCI - Cristina (DI)','RPCI - Fátima (DI)','RPCI - Sheila (DI)','RPCI - Carla (DI)','RPCI Dedicado - Daniela (DI)','RPCI Dedicado - Haline (DI)','RPCI Dedicado - Rogerio (DI)','RPCI - Alex (DM)','RPCI - Leo (DM)','RPCI - Rafael (DM)','RPCI Dedicado - Wagner (DM)','RPCI Dedicado - Mazza (DM)','RPCI - Patricia (RT)','RPCI - Rubio (RT)','RPCI - Débora (RT)', 'RPCI - Leonardo (DM)', 'João'];
+const NOMES = ['Tatiana','Thiago','Simone','Mariana','Mateus','Julia','Liderança Julia','Liderança Maria Emilia','Liderança Marise','Fatima','Liderança Fabiana','Claudio','Ana Paula','Patricia','Taynara','Maycon','RPCI - Cristina (DI)','RPCI - Fátima (DI)','RPCI - Sheila (DI)','RPCI - Carla (DI)','RPCI Dedicado - Daniela (DI)','RPCI Dedicado - Haline (DI)','RPCI Dedicado - Rogerio (DI)','RPCI - Alex (DM)','RPCI - Leo (DM)','RPCI - Rafael (DM)','RPCI Dedicado - Wagner (DM)','RPCI Dedicado - Mazza (DM)','RPCI - Patricia (RT)','RPCI - Rubio (RT)','RPCI - Débora (RT)', 'João'];
 // Ex-integrantes: saíram da equipe. Continuam em NOMES (cores/histórico), mas não podem ser escolhidos
 // em projetos novos. Nos projetos em que já estavam, aparecem em "Ex-integrantes", marcados como "saiu da equipe",
 // e as etapas atribuídas a eles NÃO são transferidas automaticamente para outra pessoa.
@@ -8799,8 +8799,8 @@ function buildHomologCard(p){
       ${h.dtInstalacao  ? `<span class="hom-resumo-item"><span class="hom-resumo-label">Instalação:</span><span class="hom-resumo-val" style="color:var(--blue);font-weight:700">${h.dtInstalacao.split('-').reverse().join('/')}</span></span>` : ''}
     </div>` : '';
 
-  const SOLICITANTES = ['','Taynara','Tatiana','Thiago','Simone','Mariana','Mateus','Julia','Liderança Julia','Liderança Maria Emilia','Liderança Marise','Fatima','Liderança Fabiana','Daniel','Claudio','Ana Paula','Patricia','RPCI - Cristina (DI)','RPCI - Fátima (DI)','RPCI - Sheila (DI)','RPCI - Carla (DI)','RPCI Dedicado - Daniela (DI)','RPCI Dedicado - Haline (DI)','RPCI - Alex (DM)','RPCI - Leo (DM)','RPCI - Rafael (DM)','RPCI Dedicado - Wagner (DM)','RPCI - Patricia (RT)','RPCI - Rubio (RT)', 'RPCI - Leonardo (DM)', 'RPCI Dedicado - Rogerio (DI)', 'RPCI Dedicado - Leonidas (DI)', 'RPCI Dedicado - Mazza (DM)'].filter(n => !EX_EQUIPE.includes(n));
-  const ENVIADA_POR  = ['','Tatiana','Thiago','Simone','Mariana','Mateus','Julia','Liderança Julia','Liderança Maria Emilia','Liderança Marise','Fatima','Liderança Fabiana','Daniel','Claudio','Ana Paula','Patricia','RPCI - Cristina (DI)','RPCI - Fátima (DI)','RPCI - Sheila (DI)','RPCI - Carla (DI)','RPCI Dedicado - Daniela (DI)','RPCI Dedicado - Haline (DI)','RPCI - Alex (DM)','RPCI - Leo (DM)','RPCI - Rafael (DM)','RPCI Dedicado - Wagner (DM)','RPCI - Patricia (RT)','RPCI - Rubio (RT)', 'RPCI - Leonardo (DM)', 'RPCI Dedicado - Rogerio (DI)', 'RPCI Dedicado - Leonidas (DI)', 'RPCI Dedicado - Mazza (DM)'].filter(n => !EX_EQUIPE.includes(n));
+  const SOLICITANTES = ['','Taynara','Tatiana','Thiago','Simone','Mariana','Mateus','Julia','Liderança Julia','Liderança Maria Emilia','Liderança Marise','Fatima','Liderança Fabiana','Daniel','Claudio','Ana Paula','Patricia','RPCI - Cristina (DI)','RPCI - Fátima (DI)','RPCI - Sheila (DI)','RPCI - Carla (DI)','RPCI Dedicado - Daniela (DI)','RPCI Dedicado - Haline (DI)','RPCI - Alex (DM)','RPCI - Leo (DM)','RPCI - Rafael (DM)','RPCI Dedicado - Wagner (DM)','RPCI - Patricia (RT)','RPCI - Rubio (RT)', 'RPCI Dedicado - Rogerio (DI)', 'RPCI Dedicado - Leonidas (DI)', 'RPCI Dedicado - Mazza (DM)'].filter(n => !EX_EQUIPE.includes(n));
+  const ENVIADA_POR  = ['','Tatiana','Thiago','Simone','Mariana','Mateus','Julia','Liderança Julia','Liderança Maria Emilia','Liderança Marise','Fatima','Liderança Fabiana','Daniel','Claudio','Ana Paula','Patricia','RPCI - Cristina (DI)','RPCI - Fátima (DI)','RPCI - Sheila (DI)','RPCI - Carla (DI)','RPCI Dedicado - Daniela (DI)','RPCI Dedicado - Haline (DI)','RPCI - Alex (DM)','RPCI - Leo (DM)','RPCI - Rafael (DM)','RPCI Dedicado - Wagner (DM)','RPCI - Patricia (RT)','RPCI - Rubio (RT)', 'RPCI Dedicado - Rogerio (DI)', 'RPCI Dedicado - Leonidas (DI)', 'RPCI Dedicado - Mazza (DM)'].filter(n => !EX_EQUIPE.includes(n));
   const CONCLUSAO    = ['','Navegação','Avaliação'];
   const NOVO_MANUT   = ['','Novo','Manutenção'];
   const SERVICOS     = ['','Básico','Intermediário','Avançado','Encapsulamento','Manutenção','Autoria Digital','Versionamento'];
@@ -9300,6 +9300,7 @@ const _NOMES_MIGRAR = {
   'Fabiana':       'Liderança Fabiana',
   'Marise':        'Liderança Marise',
   'Maria Emilia':  'Liderança Maria Emilia',
+  'RPCI - Leonardo (DM)': 'RPCI - Leo (DM)',  // mesmo integrante (nome unificado)
 };
 function _migrarNome(nome){ return _NOMES_MIGRAR[nome] || nome; }
 
@@ -10499,7 +10500,7 @@ const EMAIL_NOMES = {
   'ssnmart70@firjan.com.br':   'RPCI Dedicado - Haline (DI)',
   'ssnmart72@firjan.com.br':   'RPCI Dedicado - Leonidas (DI)',
   'ssnmart71@firjan.com.br':   'RPCI Dedicado - Wagner (DM)',
-  'ssnmart88@firjan.com.br':   'RPCI - Leonardo (DM)',
+  'ssnmart88@firjan.com.br':   'RPCI - Leo (DM)',
   'ssnmart21@firjan.com.br':   'RPCI Dedicado - Mazza (DM)',
   'jfranca@firjan.com.br': 'João'
 };
@@ -10529,7 +10530,6 @@ const NOME_CORES = {
   'RPCI - Alex (DM)': '#0369a1',  // azul aço RPCI
   'RPCI - Leo (DM)': '#0369a1',  // azul aço RPCI
   'RPCI - Rafael (DM)': '#0369a1',  // azul aço RPCI
-  'RPCI - Leonardo (DM)': '#0369a1',  // azul aço RPCI
   'RPCI Dedicado - Wagner (DM)': '#0369a1',  // azul aço RPCI
   'RPCI Dedicado - Mazza (DM)': '#0369a1',  // azul aço RPCI
   'RPCI - Patricia (RT)': '#0369a1',  // azul aço RPCI
