@@ -289,6 +289,14 @@ body.dark .kpi-hero{background:linear-gradient(135deg,#001A4A 0%,#003DA5 100%)}
 
 .kpi-tab-content{display:none;animation:kpiFadeIn .35s ease}
 .kpi-tab-content.active{display:block}
+/* Aba Relatórios (exportações) */
+.kpi-rel-nota{font-size:12px;color:var(--mu);margin-bottom:12px}
+.kpi-rel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.kpi-rel-card{display:flex;flex-direction:column;gap:12px}
+.kpi-rel-ic{font-size:26px;line-height:1}
+.kpi-rel-title{font-size:14px;font-weight:700;color:var(--txt)}
+.kpi-rel-desc{font-size:12px;color:var(--mu);margin-top:3px;line-height:1.45}
+.kpi-rel-card .btn{align-self:flex-start;margin-top:auto}
 @keyframes kpiFadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 
 /* Banner de período fora do histórico */
@@ -1315,23 +1323,6 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
         <input id="searchInp" placeholder="Buscar projeto..." oninput="buscarGlobalDeb(this.value)" autocomplete="off">
         <div class="search-drop" id="searchDrop"></div>
       </div>
-      <div style="position:relative;display:inline-block" id="exportMenuWrap">
-        <button class="btn bg2 bsm" onclick="toggleExportMenu()" aria-label="Exportar dados" aria-haspopup="true" aria-expanded="false" id="btnExport">⬇️ Exportar ▾</button>
-        <div id="exportMenu" style="display:none;position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--bdr);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:999;min-width:210px;overflow:hidden">
-          <div onclick="exportXLSX();toggleExportMenu()" style="padding:11px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:9px;transition:background .15s" onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''">📊 <span><strong>Exportar XLSX</strong><br><small style="color:var(--mu)">Projetos, Etapas, Atrasos, Homologações e Medição</small></span></div>
-          <div style="border-top:1px solid var(--bdr);margin:0"></div>
-          <div onclick="exportPDFLista();toggleExportMenu()" style="padding:11px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:9px;transition:background .15s" onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''">📊 <span><strong>PDF — Dashboard Executivo</strong><br><small style="color:var(--mu)">KPIs visuais</small></span></div>
-          <div style="border-top:1px solid var(--bdr);margin:0"></div>
-          <div onclick="exportPDFHomologacoes();toggleExportMenu()" style="padding:11px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:9px;transition:background .15s" onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''">🔖 <span><strong>PDF — Relatório de Homologações</strong><br><small style="color:var(--mu)">Todos os dados das Homologações</small></span></div>
-          <div style="border-top:1px solid var(--bdr);margin:0"></div>
-          <div onclick="exportPDFRelMedicao();toggleExportMenu()" style="padding:11px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:9px;transition:background .15s" onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''">📐 <span><strong>PDF — Relatório de Medições</strong><br><small style="color:var(--mu)">Cursos medidos por quinzena, com gráfico</small></span></div>
-          <div style="border-top:1px solid var(--bdr);margin:0"></div>
-          <div onclick="exportBackupJSON();toggleExportMenu()" style="padding:11px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:9px;transition:background .15s;background:#FFFBEB" onmouseover="this.style.background='#FEF3C7'" onmouseout="this.style.background='#FFFBEB'">💾 <span><strong>Backup Completo (JSON)</strong><br><small style="color:var(--mu)">Todos os projetos, etapas e configurações</small></span></div>
-          <div style="border-top:1px solid var(--bdr);margin:0"></div>
-          <div onclick="importBackupJSON();toggleExportMenu()" style="padding:11px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:9px;transition:background .15s;background:#EFF6FF" onmouseover="this.style.background='#DBEAFE'" onmouseout="this.style.background='#EFF6FF'">📥 <span><strong>Restaurar Backup</strong><br><small style="color:var(--mu)">Importar arquivo .json</small></span></div>
-          <div style="border-top:1px solid var(--bdr);margin:0"></div>
-        </div>
-      </div>
       <div style="position:relative" id="notifWrap">
         <div class="notif-bell" id="notifBell" onclick="toggleNotifPanel()" title="Notificações">
           🔔
@@ -1597,6 +1588,7 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
         <button class="kpi-tab"        data-tab="pipeline" onclick="setKpiTab('pipeline',this)">🔄 Fluxo &amp; Entregas</button>
         <button class="kpi-tab"        data-tab="andamento" onclick="setKpiTab('andamento',this)">🚧 Projetos em Andamento</button>
         <button class="kpi-tab"        data-tab="tempos"   onclick="setKpiTab('tempos',this)">⏱️ Tempos &amp; Eficiência</button>
+        <button class="kpi-tab"        data-tab="relatorios" onclick="setKpiTab('relatorios',this)">⬇️ Relatórios</button>
       </div>
 
       <!-- TAB 1: VISÃO GERAL -->
@@ -1732,6 +1724,33 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
               <span class="kpi-card-sub">dias médios aguardando retorno do cliente</span>
             </div>
             <div id="kpiEsperaCl"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: RELATÓRIOS (exportações) -->
+      <div class="kpi-tab-content" id="kpiTab-relatorios">
+        <div class="kpi-rel-nota">Os relatórios usam todos os projetos do sistema e não seguem o filtro de período desta página.</div>
+        <div class="kpi-rel-grid">
+          <div class="kpi-card kpi-rel-card">
+            <div class="kpi-rel-ic">📊</div>
+            <div><div class="kpi-rel-title">Exportar XLSX</div><div class="kpi-rel-desc">Projetos, Etapas, Atrasos, Homologações e Medição</div></div>
+            <button class="btn bb" onclick="exportXLSX()">⬇️ Baixar</button>
+          </div>
+          <div class="kpi-card kpi-rel-card">
+            <div class="kpi-rel-ic">📈</div>
+            <div><div class="kpi-rel-title">PDF — Dashboard Executivo</div><div class="kpi-rel-desc">KPIs visuais</div></div>
+            <button class="btn bb" onclick="exportPDFLista()">⬇️ Baixar</button>
+          </div>
+          <div class="kpi-card kpi-rel-card">
+            <div class="kpi-rel-ic">🔖</div>
+            <div><div class="kpi-rel-title">PDF — Relatório de Homologações</div><div class="kpi-rel-desc">Todos os dados das Homologações</div></div>
+            <button class="btn bb" onclick="exportPDFHomologacoes()">⬇️ Baixar</button>
+          </div>
+          <div class="kpi-card kpi-rel-card">
+            <div class="kpi-rel-ic">📐</div>
+            <div><div class="kpi-rel-title">PDF — Relatório de Medições</div><div class="kpi-rel-desc">Cursos medidos por quinzena, com gráfico</div></div>
+            <button class="btn bb" onclick="exportPDFRelMedicao()">⬇️ Baixar</button>
           </div>
         </div>
       </div>
@@ -6648,18 +6667,6 @@ function _esconderSbTip(){
   sb.querySelector('.sb-nav')?.addEventListener('scroll', _esconderSbTip);
 })();
 
-function toggleExportMenu(){
-  const m = document.getElementById('exportMenu');
-  const btn = document.getElementById('btnExport');
-  const open = m.style.display === 'block';
-  m.style.display = open ? 'none' : 'block';
-  btn.setAttribute('aria-expanded', String(!open));
-  if(!open){
-    const close = (e)=>{ if(!document.getElementById('exportMenuWrap').contains(e.target)){ m.style.display='none'; document.removeEventListener('click',close); } };
-    setTimeout(()=>document.addEventListener('click',close),0);
-  }
-}
-
 // Tenant switcher (seletor de cliente)
 function toggleTenantMenu(){
   const menu = document.getElementById('tenantMenu');
@@ -6692,140 +6699,6 @@ function sitLabel(p){
   const s=calcSit(p);
   if(s==='atrasado') return atrasadoPorCliente(p) ? 'Atrasado — Cliente' : 'Atrasado — Equipe';
   return {andamento:'Em Andamento',concluido:'Concluído',aguardando:'Aguardando'}[s]||s;
-}
-
-// ── BACKUP / RESTORE JSON ─────────────────────────────────────────────────────
-function exportBackupJSON(){
-  try {
-    const payload = {
-      versao: '1.0',
-      gerado_em: new Date().toISOString(),
-      sistema: 'Firjan SENAI - Gestão EAD',
-      total_projetos: DB.length,
-      ativos: DB.filter(p=>!p.cancelado).length,
-      cancelados: DB.filter(p=>p.cancelado).length,
-      DB: DB,
-    };
-    const json = JSON.stringify(payload, null, 2);
-    const blob = new Blob([json], {type:'application/json;charset=utf-8'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    const dataStr = new Date().toISOString().slice(0,10);
-    a.download = `backup-firjan-ead-${dataStr}.json`;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 100);
-    showToast(`💾 Backup gerado: ${DB.length} projeto${DB.length!==1?'s':''}`);
-  } catch(err){
-    console.error('Erro ao gerar backup:', err);
-    showToast('❌ Erro ao gerar backup');
-  }
-}
-
-function importBackupJSON(){
-  // Criar modal de confirmação primeiro
-  const modal = document.createElement('div');
-  modal.id = 'modalRestore';
-  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10000;animation:viewFadeIn .25s ease';
-  modal.innerHTML = `
-    <div style="background:#fff;border-radius:14px;max-width:520px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden">
-      <div style="background:linear-gradient(135deg,#003DA5,#0050C8);padding:20px 24px;color:#fff">
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;opacity:.85;margin-bottom:4px">RESTAURAR BACKUP</div>
-        <div style="font-size:18px;font-weight:700">📥 Importar arquivo JSON</div>
-      </div>
-      <div style="padding:22px 24px">
-        <div style="background:#FEF3C7;border:1px solid #FDE68A;border-radius:8px;padding:12px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start">
-          <span style="font-size:20px;flex-shrink:0">⚠️</span>
-          <div style="font-size:12.5px;color:#92400E;line-height:1.5">
-            <strong>Atenção:</strong> A restauração irá <strong>substituir TODOS os dados atuais</strong> pelo conteúdo do arquivo. Esta ação não pode ser desfeita.
-            <br><br>
-            Recomendamos <strong>fazer um backup completo antes</strong> de restaurar.
-          </div>
-        </div>
-        <label style="display:block;font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Selecione o arquivo .json</label>
-        <input type="file" id="restoreFile" accept="application/json,.json" style="width:100%;padding:10px;border:2px dashed var(--bdr);border-radius:8px;background:var(--s2);cursor:pointer;font-size:12.5px">
-        <div id="restorePreview" style="margin-top:14px;display:none;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:12px 14px;font-size:12px;color:#1E40AF"></div>
-      </div>
-      <div style="padding:14px 24px;background:var(--s2);display:flex;gap:10px;justify-content:flex-end">
-        <button onclick="document.getElementById('modalRestore').remove()" class="btn bg2 bsm" style="font-size:13px">Cancelar</button>
-        <button onclick="exportBackupJSON()" class="btn bg2 bsm" style="font-size:13px">💾 Backup antes</button>
-        <button id="btnConfirmRestore" disabled onclick="confirmarRestore()" class="btn bsm" style="background:#dc2626;color:#fff;font-size:13px;opacity:.5">📥 Confirmar restauração</button>
-      </div>
-    </div>`;
-  document.body.appendChild(modal);
-
-  // Listener pra pré-visualizar quando arquivo for selecionado
-  document.getElementById('restoreFile').addEventListener('change', function(ev){
-    const file = ev.target.files[0];
-    if(!file){ return; }
-    const reader = new FileReader();
-    reader.onload = function(e){
-      try {
-        const data = JSON.parse(e.target.result);
-        const preview = document.getElementById('restorePreview');
-        const btn = document.getElementById('btnConfirmRestore');
-        // Validar formato — aceita 2 formatos: { DB: [...] } ou um array direto
-        let projetosArr = null;
-        if(Array.isArray(data)) projetosArr = data;
-        else if(Array.isArray(data.DB)) projetosArr = data.DB;
-        if(!projetosArr){
-          preview.style.display = 'block';
-          preview.style.background = '#FEE2E2';
-          preview.style.color = '#991B1B';
-          preview.style.borderColor = '#FECACA';
-          preview.innerHTML = '❌ <strong>Arquivo inválido.</strong> Esperado JSON com "DB" como array.';
-          btn.disabled = true; btn.style.opacity = '.5';
-          window._restoreBuffer = null;
-          return;
-        }
-        const ativos = projetosArr.filter(p => !p.cancelado).length;
-        const canc = projetosArr.length - ativos;
-        const data_gen = data.gerado_em ? new Date(data.gerado_em).toLocaleString('pt-BR') : '—';
-        preview.style.display = 'block';
-        preview.innerHTML = `
-          ✅ <strong>Arquivo válido.</strong><br>
-          • Total: <strong>${projetosArr.length}</strong> projeto${projetosArr.length!==1?'s':''}<br>
-          • Ativos: <strong>${ativos}</strong> · Cancelados: <strong>${canc}</strong><br>
-          • Gerado em: <strong>${data_gen}</strong>
-        `;
-        btn.disabled = false; btn.style.opacity = '1';
-        window._restoreBuffer = projetosArr;
-      } catch(err){
-        const preview = document.getElementById('restorePreview');
-        preview.style.display = 'block';
-        preview.style.background = '#FEE2E2';
-        preview.style.color = '#991B1B';
-        preview.style.borderColor = '#FECACA';
-        preview.innerHTML = '❌ <strong>Erro ao ler o arquivo:</strong> JSON inválido. ' + (err.message||'');
-        document.getElementById('btnConfirmRestore').disabled = true;
-        document.getElementById('btnConfirmRestore').style.opacity = '.5';
-        window._restoreBuffer = null;
-      }
-    };
-    reader.readAsText(file);
-  });
-}
-
-function confirmarRestore(){
-  if(!window._restoreBuffer){ showToast('⚠️ Nenhum arquivo válido carregado'); return; }
-  const arr = window._restoreBuffer;
-  // Substituir DB inteiramente
-  DB.length = 0;
-  arr.forEach(p => DB.push(p));
-  // Persistir no Firebase se disponível
-  if(typeof fbSalvarTudo === 'function'){
-    try { fbSalvarTudo(); } catch(e){ console.warn('Erro ao sincronizar com Firebase:', e); }
-  } else if(typeof fbSalvarProjeto === 'function'){
-    try { DB.forEach(p => fbSalvarProjeto(p)); } catch(e){ console.warn(e); }
-  }
-  document.getElementById('modalRestore').remove();
-  window._restoreBuffer = null;
-  renderAll();
-  showToast(`✅ Restaurados ${arr.length} projeto${arr.length!==1?'s':''}!`);
 }
 
 // ── XLSX ──────────────────────────────────────────────────────────────────────
