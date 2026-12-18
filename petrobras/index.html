@@ -289,6 +289,14 @@ body.dark .kpi-hero{background:linear-gradient(135deg,#001A4A 0%,#003DA5 100%)}
 
 .kpi-tab-content{display:none;animation:kpiFadeIn .35s ease}
 .kpi-tab-content.active{display:block}
+/* Aba Relatórios (exportações) */
+.kpi-rel-nota{font-size:12px;color:var(--mu);margin-bottom:12px}
+.kpi-rel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.kpi-rel-card{display:flex;flex-direction:column;gap:12px}
+.kpi-rel-ic{font-size:26px;line-height:1}
+.kpi-rel-title{font-size:14px;font-weight:700;color:var(--txt)}
+.kpi-rel-desc{font-size:12px;color:var(--mu);margin-top:3px;line-height:1.45}
+.kpi-rel-card .btn{align-self:flex-start;margin-top:auto}
 @keyframes kpiFadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 
 /* Banner de período fora do histórico */
@@ -604,6 +612,37 @@ tr.canc-row td{opacity:.55}
 .sb-sec-label{font-size:10px;letter-spacing:1.5px;color:rgba(255,255,255,.5);font-weight:700;text-transform:uppercase}
 .sb-sec-chevron{font-size:9px;color:rgba(255,255,255,.45);transition:transform .2s}
 .sb-group.closed .sb-sec-chevron{transform:rotate(-90deg)}
+/* Menu lateral retrátil: aberto (padrão) ou só emojis (body.sb-mini) */
+.sb{transition:width .2s ease}
+.main{transition:margin-left .2s ease}
+.sb-toggle{position:absolute;top:50%;right:-12px;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;background:var(--dark);border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.25);transition:background .15s,color .15s}
+.sb-toggle:hover{background:var(--red);color:#fff;border-color:var(--red)}
+.sb-toggle .ic{width:14px;height:14px;transition:transform .2s}
+body.sb-mini .sb-toggle .ic{transform:rotate(180deg)}
+body.sb-mini .sb{width:64px}
+body.sb-mini .main{margin-left:64px}
+body.sb-mini .sb-logo,body.sb-mini .sb-sec,body.sb-mini .sb-sec-btn,body.sb-mini .sb-foot>span{display:none}
+body.sb-mini .sb-group{border-top:1px solid rgba(255,255,255,.08);margin-top:6px;padding-top:6px}
+body.sb-mini .sb-group.closed .sb-group-items{display:block}
+body.sb-mini .si{justify-content:center;padding:11px 0;position:relative}
+body.sb-mini .si>span:not(.si-ic):not(.si-badge){display:none}
+body.sb-mini .si-badge{position:absolute;top:5px;right:12px;margin:0;font-size:8px;padding:0 4px;min-width:13px;line-height:13px}
+body.sb-mini .sb-foot{justify-content:center!important;padding:12px 0}
+body.sb-mini .dark-btn{padding:4px 8px}
+@media(max-width:960px){.sb-toggle{display:none}}
+/* Hover dos itens com o menu fechado: fundo suave + barrinha lateral */
+body.sb-mini .si::before{content:'';position:absolute;inset:3px 9px;border-radius:10px;background:#fff;opacity:0;transform:scale(.7);transition:opacity .2s,transform .25s cubic-bezier(.34,1.56,.64,1)}
+body.sb-mini .si::after{content:'';position:absolute;left:-3px;top:20%;bottom:20%;width:3px;border-radius:0 3px 3px 0;background:#fff;transform:scaleY(0);transition:transform .2s ease}
+body.sb-mini .si-ic{position:relative;z-index:1;transition:transform .2s ease}
+body.sb-mini .si:hover::before,body.sb-mini .si:focus-visible::before{opacity:0.12;transform:scale(1)}
+body.sb-mini .si:hover::after,body.sb-mini .si:focus-visible::after{transform:scaleY(1)}
+body.sb-mini .si:hover .si-ic,body.sb-mini .si:focus-visible .si-ic{transform:scale(1.15)}
+@media (prefers-reduced-motion:reduce){body.sb-mini .si::before,body.sb-mini .si::after,body.sb-mini .si-ic{transition:none}}
+/* Nome da área ao passar o mouse com o menu fechado (fixo para não ser cortado pela rolagem do menu) */
+.sb-tip{position:fixed;z-index:1000;background:#111827;color:#fff;font-size:12px;font-weight:600;padding:6px 10px;border-radius:7px;white-space:nowrap;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.25);display:none;transform:translateY(-50%)}
+.sb-tip::before{content:'';position:absolute;left:-4px;top:50%;width:8px;height:8px;background:#111827;transform:translateY(-50%) rotate(45deg)}
+.sb-tip.on{display:block;animation:sbTipPulo .32s cubic-bezier(.34,1.56,.64,1)}
+@keyframes sbTipPulo{0%{opacity:0;transform:translate(-8px,-50%) scale(.92)}100%{opacity:1;transform:translate(0,-50%) scale(1)}}
 /* MODAL MOTIVO ATRASO */
 .ov-motivo{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1800;display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
 .ov-motivo.on{display:flex}
@@ -615,6 +654,9 @@ tr.canc-row td{opacity:.55}
 .motivo-ft{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 /* BADGE DIAS CLIENTE */
 .cl-dias{display:inline-flex;align-items:center;gap:4px;background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:700}
+.cl-dias.ok{background:#DCFCE7;border-color:#16A34A;color:#14532D}
+.dcard.dcard-ov{background:#FEE2E2}
+.dcard.dcard-ok{background:#DCFCE7}
 
 /* LOGIN */
 .ov-login{position:fixed;inset:0;background:rgba(13,13,13,.85);z-index:3000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
@@ -906,6 +948,39 @@ body.dark .ov-login .login-box{background:var(--surface)}
 body.dark .rec-chip{background:var(--s2);border-color:var(--bdr);color:var(--txt)}
 body.dark .rec-chip.sel{background:rgba(91,155,255,.2);border-color:var(--blue);color:var(--blue)}
 body.dark tr:hover td{background:rgba(255,255,255,.02)}
+/* Barras de rolagem e controles nativos (datas, selects) no tema escuro; o menu lateral é sempre escuro */
+body.dark{color-scheme:dark}
+.sb{color-scheme:dark}
+/* Cabeçalho/rodapé fixos dos modais e selo de sincronização tinham fundo branco fixo */
+body.dark .mhd,.dark .mft{background:var(--surface)}
+body.dark .fb-status{background:var(--surface);color:var(--txt);border-color:var(--bdr)}
+/* Botões e selos claros demais no fundo escuro */
+body.dark .bb{background:#2F6FE0}
+body.dark .bb:hover{background:#2459C2}
+body.dark .bd{background:rgba(220,38,38,.18);color:#FCA5A5}
+body.dark .bd:hover{background:rgba(220,38,38,.28)}
+body.dark .deq{background:rgba(220,38,38,.18);color:#FCA5A5}
+body.dark .dcl{background:rgba(234,88,12,.18);color:#FDBA74}
+body.dark .dok{background:rgba(22,163,74,.18);color:#86EFAC}
+/* Demais componentes com fundo branco fixo */
+body.dark .atraso-proj,.dark .hom-card,.dark .motivo-box,.dark .notif-panel,.dark .ms-dropdown,.dark .ms-search-wrap{background:var(--surface);color:var(--txt)}
+body.dark .notif-item.read{background:var(--surface)}
+body.dark .chip:not(.on),.dark .tl-legend{background:var(--s2);color:var(--txt)}
+body.dark .gt td.pj,.dark .gt tr td.pj{background:var(--surface)}
+body.dark .kpi-seg-btn.active{background:rgba(91,155,255,.18);color:var(--blue)}
+/* Ficha do projeto: linhas de etapa, cards de data e selos de situação */
+body.dark .et tr.done-row td{background:rgba(22,163,74,.07)}
+body.dark .et tr.ov-row td{background:rgba(220,38,38,.08)}
+body.dark .dcard.dcard-ov{background:rgba(220,38,38,.16)}
+body.dark .dcard.dcard-ok{background:rgba(22,163,74,.14)}
+body.dark .cl-dias{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.5);color:#FCD34D}
+body.dark .cl-dias.ok{background:rgba(22,163,74,.15);border-color:rgba(22,163,74,.55);color:#86EFAC}
+body.dark .b-and,body.dark .sit-and{background:rgba(245,158,11,.18);color:#FCD34D}
+body.dark .b-conc,body.dark .sit-done{background:rgba(22,163,74,.18);color:#86EFAC}
+body.dark .b-atq,body.dark .sit-ov{background:rgba(220,38,38,.18);color:#FCA5A5}
+body.dark .b-canc,body.dark .sit-pend{background:rgba(148,163,184,.15);color:#CBD5E1}
+body.dark .b-ag,body.dark .sit-wait{background:rgba(234,179,8,.16);color:#FDE68A}
+body.dark .fi:focus,.dark .fs:focus,.dark .fta:focus,.dark .fi-sm:focus,.dark .ii:focus,.dark .iis:focus,.dark .et-lb-input:focus{background:var(--surface)}
 
 /* ═══ BUSCA GLOBAL ═══ */
 .search-box{position:relative;display:flex;align-items:center}
@@ -1213,7 +1288,9 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
   </nav>
   <div class="sb-foot" style="display:flex;align-items:center;justify-content:space-between"><span>v2.0 · Firjan SENAI</span><button class="dark-btn" id="darkBtn" onclick="toggleDark()">🌙</button></div>
 
+  <button class="sb-toggle" id="sbToggle" onclick="toggleSidebar()" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
 </aside>
+<div class="sb-tip" id="sbTip" role="tooltip"></div>
 
 <div class="main" role="main" id="main-content" tabindex="-1">
   <div class="tp" role="banner">
@@ -1281,23 +1358,6 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
         <span class="search-icon">🔍</span>
         <input id="searchInp" placeholder="Buscar projeto..." oninput="buscarGlobalDeb(this.value)" autocomplete="off">
         <div class="search-drop" id="searchDrop"></div>
-      </div>
-      <div style="position:relative;display:inline-block" id="exportMenuWrap">
-        <button class="btn bg2 bsm" onclick="toggleExportMenu()" aria-label="Exportar dados" aria-haspopup="true" aria-expanded="false" id="btnExport">⬇️ Exportar ▾</button>
-        <div id="exportMenu" style="display:none;position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--bdr);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:999;min-width:210px;overflow:hidden">
-          <div onclick="exportXLSX();toggleExportMenu()" style="padding:11px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:9px;transition:background .15s" onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''">📊 <span><strong>Exportar XLSX</strong><br><small style="color:var(--mu)">Projetos, Etapas, Atrasos, Homologações e Medição</small></span></div>
-          <div style="border-top:1px solid var(--bdr);margin:0"></div>
-          <div onclick="exportPDFLista();toggleExportMenu()" style="padding:11px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:9px;transition:background .15s" onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''">📊 <span><strong>PDF — Dashboard Executivo</strong><br><small style="color:var(--mu)">KPIs visuais</small></span></div>
-          <div style="border-top:1px solid var(--bdr);margin:0"></div>
-          <div onclick="exportPDFHomologacoes();toggleExportMenu()" style="padding:11px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:9px;transition:background .15s" onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''">🔖 <span><strong>PDF — Relatório de Homologações</strong><br><small style="color:var(--mu)">Todos os dados das Homologações</small></span></div>
-          <div style="border-top:1px solid var(--bdr);margin:0"></div>
-          <div onclick="exportPDFRelMedicao();toggleExportMenu()" style="padding:11px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:9px;transition:background .15s" onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''">📐 <span><strong>PDF — Relatório de Medições</strong><br><small style="color:var(--mu)">Cursos medidos por quinzena, com gráfico</small></span></div>
-          <div style="border-top:1px solid var(--bdr);margin:0"></div>
-          <div onclick="exportBackupJSON();toggleExportMenu()" style="padding:11px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:9px;transition:background .15s;background:#FFFBEB" onmouseover="this.style.background='#FEF3C7'" onmouseout="this.style.background='#FFFBEB'">💾 <span><strong>Backup Completo (JSON)</strong><br><small style="color:var(--mu)">Todos os projetos, etapas e configurações</small></span></div>
-          <div style="border-top:1px solid var(--bdr);margin:0"></div>
-          <div onclick="importBackupJSON();toggleExportMenu()" style="padding:11px 16px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:9px;transition:background .15s;background:#EFF6FF" onmouseover="this.style.background='#DBEAFE'" onmouseout="this.style.background='#EFF6FF'">📥 <span><strong>Restaurar Backup</strong><br><small style="color:var(--mu)">Importar arquivo .json</small></span></div>
-          <div style="border-top:1px solid var(--bdr);margin:0"></div>
-        </div>
       </div>
       <div style="position:relative" id="notifWrap">
         <div class="notif-bell" id="notifBell" onclick="toggleNotifPanel()" title="Notificações">
@@ -1564,6 +1624,7 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
         <button class="kpi-tab"        data-tab="pipeline" onclick="setKpiTab('pipeline',this)">🔄 Fluxo &amp; Entregas</button>
         <button class="kpi-tab"        data-tab="andamento" onclick="setKpiTab('andamento',this)">🚧 Projetos em Andamento</button>
         <button class="kpi-tab"        data-tab="tempos"   onclick="setKpiTab('tempos',this)">⏱️ Tempos &amp; Eficiência</button>
+        <button class="kpi-tab"        data-tab="relatorios" onclick="setKpiTab('relatorios',this)">⬇️ Relatórios</button>
       </div>
 
       <!-- TAB 1: VISÃO GERAL -->
@@ -1699,6 +1760,33 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
               <span class="kpi-card-sub">dias médios aguardando retorno do cliente</span>
             </div>
             <div id="kpiEsperaCl"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: RELATÓRIOS (exportações) -->
+      <div class="kpi-tab-content" id="kpiTab-relatorios">
+        <div class="kpi-rel-nota">Os relatórios usam todos os projetos do sistema e não seguem o filtro de período desta página.</div>
+        <div class="kpi-rel-grid">
+          <div class="kpi-card kpi-rel-card">
+            <div class="kpi-rel-ic">📊</div>
+            <div><div class="kpi-rel-title">Exportar XLSX</div><div class="kpi-rel-desc">Projetos, Etapas, Atrasos, Homologações e Medição</div></div>
+            <button class="btn bb" onclick="exportXLSX()">⬇️ Baixar</button>
+          </div>
+          <div class="kpi-card kpi-rel-card">
+            <div class="kpi-rel-ic">📈</div>
+            <div><div class="kpi-rel-title">PDF — Dashboard Executivo</div><div class="kpi-rel-desc">KPIs visuais</div></div>
+            <button class="btn bb" onclick="exportPDFLista()">⬇️ Baixar</button>
+          </div>
+          <div class="kpi-card kpi-rel-card">
+            <div class="kpi-rel-ic">🔖</div>
+            <div><div class="kpi-rel-title">PDF — Relatório de Homologações</div><div class="kpi-rel-desc">Todos os dados das Homologações</div></div>
+            <button class="btn bb" onclick="exportPDFHomologacoes()">⬇️ Baixar</button>
+          </div>
+          <div class="kpi-card kpi-rel-card">
+            <div class="kpi-rel-ic">📐</div>
+            <div><div class="kpi-rel-title">PDF — Relatório de Medições</div><div class="kpi-rel-desc">Cursos medidos por quinzena, com gráfico</div></div>
+            <button class="btn bb" onclick="exportPDFRelMedicao()">⬇️ Baixar</button>
           </div>
         </div>
       </div>
@@ -4537,7 +4625,7 @@ function openDet(id){
             ${e.r==='cl' && !e.done && e.prazo
               ? `<span class="cl-dias">⏳ ${Math.max(0,Math.round((new Date()-new Date(e.prazo))/(864e5)))} dias em espera</span>`
               : e.r==='cl' && e.done && e.diasCl!=null
-                ? `<span class="cl-dias" style="background:#DCFCE7;border-color:#16A34A;color:#14532D">✓ ${e.diasCl} dias aguardado</span>`
+                ? `<span class="cl-dias ok">✓ ${e.diasCl} dias aguardado</span>`
                 : ''
             }`
         }
@@ -4564,8 +4652,8 @@ function openDet(id){
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
       <div class="dcard"><div class="dcard-l">📌 Criado</div><div class="dcard-v">${fd(p.criado)}</div></div>
       <div class="dcard"><div class="dcard-l">▶️ Início Real</div><div class="dcard-v">${fd(p.inicio)||'—'}</div></div>
-      <div class="dcard" style="${calcSit(p)==='atrasado'?'background:#FEE2E2':''}"><div class="dcard-l">🏁 Prazo</div><div class="dcard-v" style="${calcSit(p)==='atrasado'?'color:var(--red)':''}">${fd(p.prazo)}</div></div>
-      <div class="dcard" style="${p.termino?'background:#DCFCE7':''}"><div class="dcard-l">✅ Término</div><div class="dcard-v" style="${p.termino?'color:var(--green)':'color:var(--mu)'}">${fd(p.termino)||'—'}</div></div>
+      <div class="dcard${calcSit(p)==='atrasado'?' dcard-ov':''}"><div class="dcard-l">🏁 Prazo</div><div class="dcard-v" style="${calcSit(p)==='atrasado'?'color:var(--red)':''}">${fd(p.prazo)}</div></div>
+      <div class="dcard${p.termino?' dcard-ok':''}"><div class="dcard-l">✅ Término</div><div class="dcard-v" style="${p.termino?'color:var(--green)':'color:var(--mu)'}">${fd(p.termino)||'—'}</div></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
       ${_aguardandoMaterialBase(p) && diasAguardandoMaterial(p)>0
@@ -6564,17 +6652,56 @@ function toggleSbGroup(id){
   }
 })();
 
-function toggleExportMenu(){
-  const m = document.getElementById('exportMenu');
-  const btn = document.getElementById('btnExport');
-  const open = m.style.display === 'block';
-  m.style.display = open ? 'none' : 'block';
-  btn.setAttribute('aria-expanded', String(!open));
-  if(!open){
-    const close = (e)=>{ if(!document.getElementById('exportMenuWrap').contains(e.target)){ m.style.display='none'; document.removeEventListener('click',close); } };
-    setTimeout(()=>document.addEventListener('click',close),0);
-  }
+// ── MENU LATERAL RETRÁTIL ──
+function _sbMiniAtivo(){
+  return document.body.classList.contains('sb-mini') || window.innerWidth <= 960;
 }
+function _aplicarSidebar(mini){
+  document.body.classList.toggle('sb-mini', mini);
+  const btn = document.getElementById('sbToggle');
+  if(btn){
+    const txt = mini ? 'Expandir menu' : 'Recolher menu';
+    btn.title = txt; btn.setAttribute('aria-label', txt);
+    btn.setAttribute('aria-expanded', String(!mini));
+  }
+  _esconderSbTip();
+}
+function toggleSidebar(){
+  const mini = !document.body.classList.contains('sb-mini');
+  _aplicarSidebar(mini);
+  try{ localStorage.setItem('petrobras_sb_mini', mini ? '1' : '0'); }catch(e){}
+}
+let _sbTipAtual = null;  // item cujo balão está aberto; evita reiniciar a animação ao mover o mouse dentro dele
+function _mostrarSbTip(si){
+  const tip = document.getElementById('sbTip');
+  if(!tip || !_sbMiniAtivo() || si === _sbTipAtual) return;
+  _sbTipAtual = si;
+  const lbl = si.querySelector('span:not(.si-ic):not(.si-badge)');
+  if(!lbl) return;
+  const r = si.getBoundingClientRect();
+  tip.textContent = lbl.textContent;
+  tip.style.left = (r.right + 10) + 'px';
+  tip.style.top  = (r.top + r.height/2) + 'px';
+  tip.classList.remove('on'); void tip.offsetWidth;  // reinicia a animação do "pulo"
+  tip.classList.add('on');
+}
+function _esconderSbTip(){
+  _sbTipAtual = null;
+  document.getElementById('sbTip')?.classList.remove('on');
+}
+(function(){
+  let mini = false;
+  try{ mini = localStorage.getItem('petrobras_sb_mini') === '1'; }catch(e){}
+  _aplicarSidebar(mini);
+  const sb = document.querySelector('.sb');
+  if(!sb) return;
+  sb.addEventListener('mouseover', e => { const si = e.target.closest('.si'); if(si) _mostrarSbTip(si); });
+  sb.addEventListener('mouseout',  e => { const si = e.target.closest('.si'); if(si && !si.contains(e.relatedTarget)) _esconderSbTip(); });
+  sb.addEventListener('focusin',   e => { const si = e.target.closest('.si'); if(si) _mostrarSbTip(si); });
+  sb.addEventListener('focusout',  _esconderSbTip);
+  sb.addEventListener('click',     _esconderSbTip);
+  sb.querySelector('.sb-nav')?.addEventListener('scroll', _esconderSbTip);
+})();
 
 // Tenant switcher (seletor de cliente)
 function toggleTenantMenu(){
@@ -6608,140 +6735,6 @@ function sitLabel(p){
   const s=calcSit(p);
   if(s==='atrasado') return atrasadoPorCliente(p) ? 'Atrasado — Cliente' : 'Atrasado — Equipe';
   return {andamento:'Em Andamento',concluido:'Concluído',aguardando:'Aguardando'}[s]||s;
-}
-
-// ── BACKUP / RESTORE JSON ─────────────────────────────────────────────────────
-function exportBackupJSON(){
-  try {
-    const payload = {
-      versao: '1.0',
-      gerado_em: new Date().toISOString(),
-      sistema: 'Firjan SENAI - Gestão EAD',
-      total_projetos: DB.length,
-      ativos: DB.filter(p=>!p.cancelado).length,
-      cancelados: DB.filter(p=>p.cancelado).length,
-      DB: DB,
-    };
-    const json = JSON.stringify(payload, null, 2);
-    const blob = new Blob([json], {type:'application/json;charset=utf-8'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    const dataStr = new Date().toISOString().slice(0,10);
-    a.download = `backup-firjan-ead-${dataStr}.json`;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 100);
-    showToast(`💾 Backup gerado: ${DB.length} projeto${DB.length!==1?'s':''}`);
-  } catch(err){
-    console.error('Erro ao gerar backup:', err);
-    showToast('❌ Erro ao gerar backup');
-  }
-}
-
-function importBackupJSON(){
-  // Criar modal de confirmação primeiro
-  const modal = document.createElement('div');
-  modal.id = 'modalRestore';
-  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10000;animation:viewFadeIn .25s ease';
-  modal.innerHTML = `
-    <div style="background:#fff;border-radius:14px;max-width:520px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden">
-      <div style="background:linear-gradient(135deg,#003DA5,#0050C8);padding:20px 24px;color:#fff">
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;opacity:.85;margin-bottom:4px">RESTAURAR BACKUP</div>
-        <div style="font-size:18px;font-weight:700">📥 Importar arquivo JSON</div>
-      </div>
-      <div style="padding:22px 24px">
-        <div style="background:#FEF3C7;border:1px solid #FDE68A;border-radius:8px;padding:12px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start">
-          <span style="font-size:20px;flex-shrink:0">⚠️</span>
-          <div style="font-size:12.5px;color:#92400E;line-height:1.5">
-            <strong>Atenção:</strong> A restauração irá <strong>substituir TODOS os dados atuais</strong> pelo conteúdo do arquivo. Esta ação não pode ser desfeita.
-            <br><br>
-            Recomendamos <strong>fazer um backup completo antes</strong> de restaurar.
-          </div>
-        </div>
-        <label style="display:block;font-size:12px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Selecione o arquivo .json</label>
-        <input type="file" id="restoreFile" accept="application/json,.json" style="width:100%;padding:10px;border:2px dashed var(--bdr);border-radius:8px;background:var(--s2);cursor:pointer;font-size:12.5px">
-        <div id="restorePreview" style="margin-top:14px;display:none;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:12px 14px;font-size:12px;color:#1E40AF"></div>
-      </div>
-      <div style="padding:14px 24px;background:var(--s2);display:flex;gap:10px;justify-content:flex-end">
-        <button onclick="document.getElementById('modalRestore').remove()" class="btn bg2 bsm" style="font-size:13px">Cancelar</button>
-        <button onclick="exportBackupJSON()" class="btn bg2 bsm" style="font-size:13px">💾 Backup antes</button>
-        <button id="btnConfirmRestore" disabled onclick="confirmarRestore()" class="btn bsm" style="background:#dc2626;color:#fff;font-size:13px;opacity:.5">📥 Confirmar restauração</button>
-      </div>
-    </div>`;
-  document.body.appendChild(modal);
-
-  // Listener pra pré-visualizar quando arquivo for selecionado
-  document.getElementById('restoreFile').addEventListener('change', function(ev){
-    const file = ev.target.files[0];
-    if(!file){ return; }
-    const reader = new FileReader();
-    reader.onload = function(e){
-      try {
-        const data = JSON.parse(e.target.result);
-        const preview = document.getElementById('restorePreview');
-        const btn = document.getElementById('btnConfirmRestore');
-        // Validar formato — aceita 2 formatos: { DB: [...] } ou um array direto
-        let projetosArr = null;
-        if(Array.isArray(data)) projetosArr = data;
-        else if(Array.isArray(data.DB)) projetosArr = data.DB;
-        if(!projetosArr){
-          preview.style.display = 'block';
-          preview.style.background = '#FEE2E2';
-          preview.style.color = '#991B1B';
-          preview.style.borderColor = '#FECACA';
-          preview.innerHTML = '❌ <strong>Arquivo inválido.</strong> Esperado JSON com "DB" como array.';
-          btn.disabled = true; btn.style.opacity = '.5';
-          window._restoreBuffer = null;
-          return;
-        }
-        const ativos = projetosArr.filter(p => !p.cancelado).length;
-        const canc = projetosArr.length - ativos;
-        const data_gen = data.gerado_em ? new Date(data.gerado_em).toLocaleString('pt-BR') : '—';
-        preview.style.display = 'block';
-        preview.innerHTML = `
-          ✅ <strong>Arquivo válido.</strong><br>
-          • Total: <strong>${projetosArr.length}</strong> projeto${projetosArr.length!==1?'s':''}<br>
-          • Ativos: <strong>${ativos}</strong> · Cancelados: <strong>${canc}</strong><br>
-          • Gerado em: <strong>${data_gen}</strong>
-        `;
-        btn.disabled = false; btn.style.opacity = '1';
-        window._restoreBuffer = projetosArr;
-      } catch(err){
-        const preview = document.getElementById('restorePreview');
-        preview.style.display = 'block';
-        preview.style.background = '#FEE2E2';
-        preview.style.color = '#991B1B';
-        preview.style.borderColor = '#FECACA';
-        preview.innerHTML = '❌ <strong>Erro ao ler o arquivo:</strong> JSON inválido. ' + (err.message||'');
-        document.getElementById('btnConfirmRestore').disabled = true;
-        document.getElementById('btnConfirmRestore').style.opacity = '.5';
-        window._restoreBuffer = null;
-      }
-    };
-    reader.readAsText(file);
-  });
-}
-
-function confirmarRestore(){
-  if(!window._restoreBuffer){ showToast('⚠️ Nenhum arquivo válido carregado'); return; }
-  const arr = window._restoreBuffer;
-  // Substituir DB inteiramente
-  DB.length = 0;
-  arr.forEach(p => DB.push(p));
-  // Persistir no Firebase se disponível
-  if(typeof fbSalvarTudo === 'function'){
-    try { fbSalvarTudo(); } catch(e){ console.warn('Erro ao sincronizar com Firebase:', e); }
-  } else if(typeof fbSalvarProjeto === 'function'){
-    try { DB.forEach(p => fbSalvarProjeto(p)); } catch(e){ console.warn(e); }
-  }
-  document.getElementById('modalRestore').remove();
-  window._restoreBuffer = null;
-  renderAll();
-  showToast(`✅ Restaurados ${arr.length} projeto${arr.length!==1?'s':''}!`);
 }
 
 // ── XLSX ──────────────────────────────────────────────────────────────────────
@@ -10211,8 +10204,8 @@ function _buildCargaCardPessoa(nome, projs, max, stOpen){
 
   const pct = Math.round(projs.length / max * 100);
   const overload = projs.length >= 5 || atrasados >= 2;
+  // Sem rótulo de carga (Atenção/Sobrecarga/regular/leve): a cor do número e da barra indica o momento
   const corStatus = atrasados > 0 ? 'var(--red)' : projs.length >= 5 ? 'var(--yel)' : 'var(--blue)';
-  const labelCarga = atrasados > 0 ? 'Atenção' : projs.length >= 5 ? 'Sobrecarga' : projs.length >= 3 ? 'Carga regular' : 'Carga leve';
   const corPessoal = NOME_CORES[nome] || corStatus;
   const uid = 'carga_' + nome.replace(/\W/g,'_');
   const isOpen = stOpen[uid] === true;
@@ -10237,7 +10230,6 @@ function _buildCargaCardPessoa(nome, projs, max, stOpen){
       </div>
       <div class="carga-info">
         <div class="carga-name">${nome}</div>
-        <div class="carga-load-label" style="color:${corStatus}">${labelCarga}</div>
       </div>
       <div class="carga-count-wrap">
         <div class="carga-count" style="color:${corStatus}">${projs.length}</div>
