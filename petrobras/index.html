@@ -866,6 +866,12 @@ body.dark .tenant-item.current{background:rgba(34,197,94,.12)}
 .hom-field{padding:11px 14px;border-right:1px solid var(--bdr);border-bottom:1px solid var(--bdr)}
 .hom-field:nth-child(4n){border-right:none}
 .hom-field-label{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--mu);margin-bottom:5px}
+/* Ícone de ajuda (?) com balão ao passar o mouse ou focar pelo teclado */
+.hom-help{position:relative;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-left:4px;border-radius:50%;background:var(--s2);border:1px solid var(--bdr);color:var(--mu);font-size:9px;font-weight:800;letter-spacing:0;cursor:help;vertical-align:middle}
+.hom-help:hover,.hom-help:focus-visible{color:var(--blue);border-color:var(--blue);outline:none}
+.hom-help::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:240px;background:#111827;color:#fff;font-size:11.5px;font-weight:500;line-height:1.45;letter-spacing:normal;text-transform:none;text-align:left;white-space:normal;padding:8px 10px;border-radius:7px;box-shadow:0 6px 18px rgba(0,0,0,.25);opacity:0;visibility:hidden;transition:opacity .15s;pointer-events:none;z-index:20}
+.hom-help::before{content:'';position:absolute;bottom:calc(100% + 4px);left:50%;width:8px;height:8px;background:#111827;transform:translateX(-50%) rotate(45deg);opacity:0;visibility:hidden;transition:opacity .15s;z-index:20}
+.hom-help:hover::after,.hom-help:hover::before,.hom-help:focus-visible::after,.hom-help:focus-visible::before{opacity:1;visibility:visible}
 .hom-field-val{font-size:12.5px;color:var(--txt)}
 .hom-field-val select,.hom-field-val input[type=text],.hom-field-val input[type=date],.hom-field-val input[type=number]{width:100%;border:1px solid var(--bdr);border-radius:5px;padding:5px 7px;font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--txt);outline:none;transition:border-color .15s}
 .hom-field-val select:focus,.hom-field-val input:focus{border-color:var(--blue)}
@@ -8838,7 +8844,7 @@ function buildHomologCard(p){
           <div class="hom-field-val">${_homInput(p.id,'notaCorte',h.notaCorte,'text','Ex: 70')}</div>
         </div>
         <div class="hom-field">
-          <div class="hom-field-label">Novo ou Manutenção</div>
+          <div class="hom-field-label">Novo ou Manutenção <span class="hom-help" tabindex="0" aria-label="Ajuda: Selecione Manutenção se o curso for substituir ou atualizar um ID já existente." data-tip="Selecione Manutenção se o curso for substituir ou atualizar um ID já existente.">?</span></div>
           <div class="hom-field-val">${_homSel(p.id,'novoManut',NOVO_MANUT,h.novoManut||'')}</div>
         </div>
         <div class="hom-field">
