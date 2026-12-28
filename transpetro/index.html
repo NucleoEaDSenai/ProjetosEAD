@@ -2275,7 +2275,6 @@ button:focus-visible,a:focus-visible,.si:focus-visible,.chip:focus-visible,.kcar
               <option value="atrasado">Atrasado</option>
               <option value="aguardando">Aguardando</option>
               <option value="concluido">Concluído</option>
-              <option value="cancelado">Cancelado</option>
             </select>
           </div>
           <div class="fg-sm"><label class="fl-sm" for="tlResp">Responsável</label>
@@ -4482,7 +4481,7 @@ function _crLinhasAtividades(p, j, hoje){
 function _crLegenda(){
   const sw = (cor, txt, extra='') => `<span class="cr-lg"><i style="background:${cor};${extra}"></i>${txt}</span>`;
   document.getElementById('tLegenda').innerHTML =
-    Object.values(_CR_SIT).map(([t,c]) => sw(c, t)).join('') +
+    Object.entries(_CR_SIT).filter(([k]) => k !== 'cancelado').map(([,[t,c]]) => sw(c, t)).join('') +
     sw('#5B7FC7', 'Atividade', 'height:6px') + sw('#7FBF98', 'Atividade concluída', 'height:6px') +
     `<span class="cr-lg"><i class="cr-lg-dot"></i>Atividade atrasada</span>` +
     `<span class="cr-lg"><i class="cr-lg-dash"></i>Atraso até hoje</span>` +
@@ -4491,7 +4490,7 @@ function _crLegenda(){
 }
 
 function rTimeline(){
-  const todosP = activeDB().concat(cancelDB());
+  const todosP = activeDB();   // produtos cancelados não entram no Cronograma
   const hoje = _crHoje();
 
   // Anos com algum produto
