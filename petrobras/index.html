@@ -200,6 +200,10 @@ tr:hover td{background:#FAFAF9}
 .mcl{background:none;border:none;font-size:20px;cursor:pointer;color:var(--mu);padding:2px 6px;border-radius:5px;line-height:1}
 .mcl:hover{background:var(--s2)}
 .mbody{padding:20px 24px}
+/* Modal Novo/Editar Projeto: tamanho fixo (não muda ao trocar de aba); o conteúdo rola por dentro */
+#ovNew .modal{width:70vw;max-width:98vw;height:88vh;max-height:92vh;display:flex;flex-direction:column}
+#ovNew .modal > .mft{margin-top:auto}
+@media(max-width:1100px){#ovNew .modal{width:96vw}}
 .mft{padding:13px 24px;border-top:1px solid var(--bdr);display:flex;gap:8px;justify-content:flex-end;background:#fff;position:sticky;bottom:0}
 /* FORM */
 .fg2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
