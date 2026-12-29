@@ -4577,6 +4577,7 @@ function sitEtapa(e, p){
 
 function openDet(id){
   const p=DB.find(x=>x.id===id);if(!p)return;
+  _detAbertoId = id;
   document.getElementById('detTitle').textContent=p.nome;
 
   const{eq,cl}=delInf(p);
@@ -9568,6 +9569,34 @@ function _reservarId(){
 }
 
 // ── ESCUTAR MUDANÇAS EM TEMPO REAL ──
+// Card de detalhe aberto (ovDet) — usado para fechá-lo se o projeto for deletado por outra pessoa
+let _detAbertoId = null;
+function _detEstaAberto(id){
+  return _detAbertoId === id && document.getElementById('ovDet')?.classList.contains('on');
+}
+// Insere ou atualiza UM projeto vindo do Firebase no DB.
+// Atualiza o objeto existente "por dentro" (em vez de trocar por um novo): assim quem
+// estiver segurando a referência continua apontando para o projeto certo e já enxerga os dados novos.
+function _fbAplicarProjeto(v){
+  const novo = normalizar(v);
+  if(!novo || novo.id == null) return;
+  const atual = DB.find(p => p.id === novo.id);
+  if(atual){
+    for(const k of Object.keys(atual)) if(!(k in novo)) delete atual[k];  // campos apagados no servidor
+    Object.assign(atual, novo);
+  } else {
+    DB.push(novo);
+  }
+  _agendarRender();
+}
+// Junta vários eventos seguidos (ex.: a carga inicial dispara um child_added por projeto) em um só renderAll()
+let _renderPend = false;
+function _agendarRender(){
+  if(_renderPend) return;
+  _renderPend = true;
+  requestAnimationFrame(() => { _renderPend = false; renderAll(); });
+}
+
 function escutarFirebase(db){
   if(fbListening) return;
   fbListening = true;
@@ -9582,18 +9611,21 @@ function escutarFirebase(db){
     renderAll();
   });
 
-  let primeiraVez = true;
+  // Listeners por projeto: depois da carga inicial, só trafega o projeto que mudou
+  // (antes, o 'value' reenviava TODOS os projetos a cada alteração de qualquer um).
+  fbProjetos.on('child_added',   snap => _fbAplicarProjeto(snap.val()));
+  fbProjetos.on('child_changed', snap => _fbAplicarProjeto(snap.val()));
+  fbProjetos.on('child_removed', snap => {
+    const id = snap.val()?.id ?? parseInt(String(snap.key).replace(/^p/, ''));
+    const estavaNoDB = DB.some(p => p.id === id);
+    DB = DB.filter(p => p.id !== id);
+    _agendarRender();
+    if(estavaNoDB && _detEstaAberto(id)){ cm('ovDet'); _detAbertoId = null; showToast('🗑️ Este projeto foi deletado por outra pessoa'); }
+  });
 
-  // Listener único 'value' — recebe snapshot completo sempre que qualquer dado muda.
-  // Para evitar o problema de sobrescrever projetos locais recém-criados,
-  // fazemos um MERGE: mantemos projetos locais que ainda não chegaram no Firebase.
-  fbProjetos.on('value', snap => {
-    const remoto = snap.val();
-    const projetosRemotos = remoto ? Object.values(remoto).map(normalizar) : [];
-
-    if(primeiraVez){
-      DB = projetosRemotos;
-      primeiraVez = false;
+  // Dispara uma vez, depois de todos os child_added iniciais (o SDK reaproveita o mesmo cache,
+  // não baixa de novo). Só cuida da navegação inicial.
+  fbProjetos.once('value', () => {
       // Corrige automaticamente nomes antigos (username) salvos no localStorage
       (function(){
         const _emailLS = (localStorage.getItem('firjan_user_email')||'').toLowerCase();
@@ -9613,19 +9645,9 @@ function escutarFirebase(db){
         });
         document.getElementById('pageTitle').textContent='Quadro Kanban';
       }
-    } else {
-      // Nas atualizações seguintes: merge inteligente
-      // Pega todos os IDs que estão no servidor
-      const idsRemotos = new Set(projetosRemotos.map(p=>p.id));
-      // Mantém projetos locais que AINDA NÃO chegaram no servidor (recém-criados)
-      const locaisNovos = DB.filter(p => !idsRemotos.has(p.id));
-      // DB final = remotos + locais ainda pendentes
-      DB = [...projetosRemotos, ...locaisNovos];
-    }
-
     // Contador local nunca abaixo do maior ID existente + 1 (só memória, não grava)
     NXT = Math.max(NXT, _maiorIdLocal() + 1);
-    renderAll();
+    _agendarRender();
   });
 
   // NXT — só atualiza se o valor remoto for maior (nunca reduz).
