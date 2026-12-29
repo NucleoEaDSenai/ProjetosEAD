@@ -6443,7 +6443,9 @@ function openEdit(id){
   document.getElementById('ovNew').classList.add('on');
 }
 
-function salvar(){
+let _salvandoNovo = false;  // evita criar dois projetos com duplo clique enquanto o ID é reservado
+async function salvar(){
+  if(_salvandoNovo) return;
   const nome=document.getElementById('fn').value.trim();
   if(!nome){showToast('❌ Informe o nome do projeto');return;}
   const resps=getSelectedResps();
@@ -6460,8 +6462,26 @@ function salvar(){
 
   const usuarioAtual = nomeUsuarioAtual();
   const projAnterior = editId?DB.find(x=>x.id===editId):null;
+
+  // Projeto novo: reserva o ID no servidor (atômico). Sem conexão, não cria — o formulário fica aberto.
+  let novoId = null;
+  if(!editId){
+    _salvandoNovo = true;
+    const btnSalvar = document.querySelector('#ovNew button[onclick="salvar()"]');
+    if(btnSalvar) btnSalvar.disabled = true;
+    try{ novoId = await _reservarId(); }
+    catch(e){
+      console.error('Reserva de ID:', e);
+      showToast('⚠️ Sem conexão com o servidor — não foi possível criar o projeto. Tente de novo.');
+      return;
+    }
+    finally{ _salvandoNovo = false; if(btnSalvar) btnSalvar.disabled = false; }
+    // Se o formulário foi fechado/trocado enquanto o ID era reservado, não cria nada
+    if(editId || !document.getElementById('ovNew').classList.contains('on')) return;
+  }
+
   const proj={
-    id:editId||NXT++, nome,
+    id:editId||novoId, nome,
     recursos:getSelectedRecs(), desc:document.getElementById('fd').value,
     col, resps,
     criado:getDateField('fcr')||td(),
@@ -6540,7 +6560,6 @@ function salvar(){
   }
   const _editadoId = editId; // guardar antes de renderAll limpar editId
   fbSalvarProjeto(proj);
-  fbSalvarNxt();
   cm('ovNew');
   renderAll(); // atualiza UI imediatamente sem esperar Firebase
   showToast(_editadoId?'✅ Projeto atualizado!':'✅ Projeto criado!');
@@ -9527,9 +9546,25 @@ function fbExcluirProjeto(id, projRef, motivo){
     .catch(e  => { setStatus('offline','Erro ao remover'); console.error(e); });
 }
 
-// ── SALVAR NXT ──
-function fbSalvarNxt(){
-  if(fbNxtRef) fbNxtRef.set(NXT);
+// ── ID DE PROJETO NOVO ──
+// Maior ID entre os projetos carregados (rede de segurança do contador)
+function _maiorIdLocal(){ return DB.reduce((m, p) => Math.max(m, parseInt(p.id) || 0), 0); }
+
+// Reserva no servidor o próximo ID livre. transaction() é atômica: duas pessoas criando
+// ao mesmo tempo nunca recebem o mesmo número. O contador nunca fica abaixo do maior ID + 1
+// e nunca é gravado com set() (que poderia fazê-lo voltar para trás).
+// Rejeita sem conexão (o Firebase só confirma a transação com o servidor).
+function _reservarId(){
+  if(!fbNxtRef) return Promise.reject(new Error('sem Firebase'));
+  const tx = fbNxtRef.transaction(atual => Math.max(parseInt(atual) || 1, _maiorIdLocal() + 1) + 1)
+    .then(r => {
+      if(!r.committed) throw new Error('reserva não confirmada');
+      const prox = parseInt(r.snapshot.val());
+      if(prox > NXT) NXT = prox;
+      return prox - 1;                       // o ID reservado é o anterior ao novo valor do contador
+    });
+  const limite = new Promise((_, rej) => setTimeout(() => rej(new Error('tempo esgotado')), 8000));
+  return Promise.race([tx, limite]);
 }
 
 // ── ESCUTAR MUDANÇAS EM TEMPO REAL ──
@@ -9588,10 +9623,13 @@ function escutarFirebase(db){
       DB = [...projetosRemotos, ...locaisNovos];
     }
 
+    // Contador local nunca abaixo do maior ID existente + 1 (só memória, não grava)
+    NXT = Math.max(NXT, _maiorIdLocal() + 1);
     renderAll();
   });
 
-  // NXT — só atualiza se o valor remoto for maior (nunca reduz)
+  // NXT — só atualiza se o valor remoto for maior (nunca reduz).
+  // Usado só para exibição/conferência: o ID de projeto novo vem sempre de _reservarId().
   fbNxtRef.on('value', snap => {
     const v = parseInt(snap.val()) || 1;
     if(v > NXT) NXT = v;
@@ -10464,12 +10502,17 @@ function corProgresso(sit){
 // ══════════════════════════════════════════════
 //  DUPLICAR PROJETO
 // ══════════════════════════════════════════════
-function duplicarProjeto(id){
+async function duplicarProjeto(id){
   const orig = DB.find(p => p.id === id); if(!orig) return;
   if(!confirm(`Duplicar "${orig.nome}"?\nUma cópia será criada com as mesmas etapas e dados, sem o histórico de execução.`)) return;
   const usuario = nomeUsuarioAtual();
   const novo = JSON.parse(JSON.stringify(orig));
-  novo.id = NXT++;
+  try{ novo.id = await _reservarId(); }   // ID reservado no servidor (atômico)
+  catch(e){
+    console.error('Reserva de ID:', e);
+    showToast('⚠️ Sem conexão com o servidor — não foi possível duplicar o projeto. Tente de novo.');
+    return;
+  }
   novo.nome = 'Cópia de ' + orig.nome;
   novo.criado = td();
   novo.cancelado = false; novo.cancelEm = ''; novo.cancelMotivo = '';
@@ -10481,7 +10524,7 @@ function duplicarProjeto(id){
   novo.historico = [{usuario, acao:'duplicou', dt:dtAgora(), desc:`Duplicado de "${orig.nome}"`}];
   novo.etapas = (orig.etapas||[]).map(e => ({...e, done:false, fim:null, atrasoMotivo:null, diasCl:null}));
   DB.push(novo);
-  fbSalvarProjeto(novo); fbSalvarNxt();
+  fbSalvarProjeto(novo);
   renderAll();
   showToast('📋 Projeto duplicado com sucesso!');
 }
