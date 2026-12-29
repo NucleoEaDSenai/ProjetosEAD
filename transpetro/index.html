@@ -5591,8 +5591,29 @@ function sitEtapa(e, p){
   return`<span class="sit sit-and">${icL('refresh')} Em andamento</span>`;
 }
 
+// Campos do card que guardam texto ainda não enviado (preservados ao redesenhar o mesmo card)
+const _DET_CAMPOS_RASCUNHO = ['comentTa', 'linkApoioTit', 'linkApoioUrl'];
+// Estado do card aberto que um redesenho apagaria: rascunhos digitados, rolagem e versões de comentário abertas
+function _detCapturarEstado(){
+  const ov = document.getElementById('ovDet'); if(!ov) return null;
+  const modal = ov.querySelector('.modal');
+  const vals = {};
+  _DET_CAMPOS_RASCUNHO.forEach(k => { const el = document.getElementById(k); if(el) vals[k] = el.value; });
+  const versAbertas = [...ov.querySelectorAll('[id^="comentVers_"]')].filter(el => el.style.display !== 'none').map(el => el.id);
+  return { scroll: modal ? modal.scrollTop : 0, vals, versAbertas };
+}
+function _detRestaurarEstado(est){
+  if(!est) return;
+  Object.entries(est.vals).forEach(([k,v]) => { const el = document.getElementById(k); if(el) el.value = v; });
+  est.versAbertas.forEach(k => { const el = document.getElementById(k); if(el) el.style.display = ''; });
+  const modal = document.querySelector('#ovDet .modal');
+  if(modal) modal.scrollTop = est.scroll;
+}
+
 function openDet(id, opts){
   const p=DB.find(x=>x.id===id);if(!p)return;
+  // Redesenho do MESMO card (ação da própria pessoa ou de outra): não perde o que estava sendo digitado
+  const _estDet = _detEstaAberto(id) ? _detCapturarEstado() : null;
   _detAbertoId=id; _detPendente=false;
   const _prDet=projDoCard(p);
   // ID do produto ao lado do nome do projeto (sem projeto vinculado, aparece sozinho na mesma linha)
@@ -5780,6 +5801,7 @@ function openDet(id, opts){
   document.getElementById('ovDet').classList.add('on');
   _detCabSync();
   if(!opts?.semFoco) setTimeout(()=>{const m=document.querySelector('#ovDet .modal');if(m)m.focus();},80);  // semFoco: atualização ao vivo não tira o cursor de quem digita
+  _detRestaurarEstado(_estDet);
 }
 
 // ══════════════════════════════════════════════
@@ -5967,6 +5989,7 @@ function adicionarLinkApoio(pid){
     dt:_dtAgora()
   });
   fbSalvarProjeto(p);
+  if(titEl) titEl.value=''; if(urlEl) urlEl.value='';   // enviado: não volta como rascunho
   openDet(pid);
   showToast('🔗 Link adicionado!');
 }
@@ -11707,24 +11730,13 @@ function _detOcupado(){
   return !!(a && ov.contains(a) && a.matches('input,textarea,select') &&
             !['comentTa','linkApoioTit','linkApoioUrl'].includes(a.id)); // esses três são preservados
 }
-// Redesenha o card aberto mantendo o que não foi salvo: textos digitados, rolagem,
-// versões de comentário abertas e o foco nos campos de comentário/link.
+// Redesenha o card aberto. openDet já preserva rascunhos, rolagem e versões abertas; aqui só devolve o foco.
 function _detRecarregar(){
   const ov = document.getElementById('ovDet');
   const id = _detAbertoId;
   if(!ov || id == null) return;
-  const modal = ov.querySelector('.modal');
-  const scroll = modal ? modal.scrollTop : 0;
-  const vals = {};
-  ['comentTa','linkApoioTit','linkApoioUrl'].forEach(k => { const el = document.getElementById(k); if(el) vals[k] = el.value; });
   const focoId = document.activeElement && ov.contains(document.activeElement) ? document.activeElement.id : '';
-  const versAbertas = [...ov.querySelectorAll('[id^="comentVers_"]')].filter(el => el.style.display !== 'none').map(el => el.id);
-
   openDet(id, {semFoco:true});
-
-  Object.entries(vals).forEach(([k,v]) => { const el = document.getElementById(k); if(el) el.value = v; });
-  versAbertas.forEach(k => { const el = document.getElementById(k); if(el) el.style.display = ''; });
-  if(modal) modal.scrollTop = scroll;
   if(focoId){ const el = document.getElementById(focoId); if(el) el.focus({preventScroll:true}); }
 }
 // Chamada quando chega do Firebase uma alteração feita por OUTRA pessoa/aba
