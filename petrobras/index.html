@@ -4575,7 +4575,7 @@ function sitEtapa(e, p){
   return`<span class="sit sit-and">🔄 Em andamento</span>`;
 }
 
-function openDet(id){
+function openDet(id, opts){
   const p=DB.find(x=>x.id===id);if(!p)return;
   _detAbertoId = id;
   document.getElementById('detTitle').textContent=p.nome;
@@ -4734,7 +4734,8 @@ function openDet(id){
      ${!p.cancelado?`<button class="btn bgray" onclick="abrirCanc(${p.id})">🚫 Projeto Cancelado</button>`:''}
   `;
   document.getElementById('ovDet').classList.add('on');
-  setTimeout(()=>{const m=document.querySelector('#ovDet .modal');if(m)m.focus();},80);
+  // Redesenho ao vivo (outra pessoa alterou): não rouba o foco nem volta a rolagem
+  if(!(opts && opts.semFoco)) setTimeout(()=>{const m=document.querySelector('#ovDet .modal');if(m)m.focus();},80);
 }
 
 function dl2(l,v){return`<div class="dl"><div class="dll">${l}</div><div class="dlv">${v}</div></div>`}
@@ -9574,6 +9575,56 @@ let _detAbertoId = null;
 function _detEstaAberto(id){
   return _detAbertoId === id && document.getElementById('ovDet')?.classList.contains('on');
 }
+
+// ── CARD ABERTO: atualizar ao vivo quando outra pessoa altera o projeto ──
+let _detPendente = false;  // chegou alteração enquanto a pessoa digitava — aplica quando ela sair do campo
+
+// Está digitando/editando dentro do card? Redesenhar agora apagaria o que está sendo feito.
+function _detOcupado(){
+  const ov = document.getElementById('ovDet');
+  if(!ov) return false;
+  if(ov.querySelector('[id^="comentEdit_"]')) return true;           // editando um comentário
+  const a = document.activeElement;
+  return !!(a && ov.contains(a) && a.matches('input,textarea,select') &&
+            a.id !== 'comentTa');                                    // a nova anotação é preservada
+}
+// Redesenha o card aberto mantendo o que não foi salvo: texto da nova anotação, rolagem,
+// versões de comentário abertas e o foco no campo de anotação.
+function _detRecarregar(){
+  const ov = document.getElementById('ovDet');
+  const id = _detAbertoId;
+  if(!ov || id == null) return;
+  const modal = ov.querySelector('.modal');
+  const scroll = modal ? modal.scrollTop : 0;
+  const ta = document.getElementById('comentTa');
+  const textoComent = ta ? ta.value : null;
+  const focoId = document.activeElement && ov.contains(document.activeElement) ? document.activeElement.id : '';
+  const versAbertas = [...ov.querySelectorAll('[id^="comentVers_"]')].filter(el => el.style.display !== 'none').map(el => el.id);
+
+  openDet(id, {semFoco:true});
+
+  if(textoComent !== null){ const el = document.getElementById('comentTa'); if(el) el.value = textoComent; }
+  versAbertas.forEach(k => { const el = document.getElementById(k); if(el) el.style.display = ''; });
+  if(modal) modal.scrollTop = scroll;
+  if(focoId){ const el = document.getElementById(focoId); if(el) el.focus({preventScroll:true}); }
+}
+// Chamada quando chega do Firebase uma alteração feita por OUTRA pessoa/aba
+function _detAoMudarRemoto(id, por){
+  if(!_detEstaAberto(id)) return;
+  if(_detOcupado()){ _detPendente = true; return; }
+  _detRecarregar();
+  showToast('🔄 Card atualizado' + (por ? ' por ' + por : ''));
+}
+// Aplica a alteração pendente quando a pessoa sai do campo que estava editando
+document.addEventListener('focusout', e => {
+  if(!_detPendente || !document.getElementById('ovDet')?.contains(e.target)) return;
+  setTimeout(() => {   // espera o foco chegar ao próximo elemento (e o onchange do campo rodar)
+    if(!_detPendente || !_detEstaAberto(_detAbertoId) || _detOcupado()) return;
+    _detPendente = false;
+    _detRecarregar();
+    showToast('🔄 Card atualizado com alterações de outra pessoa');
+  }, 150);
+});
 // Insere ou atualiza UM projeto vindo do Firebase no DB.
 // Atualiza o objeto existente "por dentro" (em vez de trocar por um novo): assim quem
 // estiver segurando a referência continua apontando para o projeto certo e já enxerga os dados novos.
@@ -9581,6 +9632,8 @@ function _fbAplicarProjeto(v){
   const novo = normalizar(v);
   if(!novo || novo.id == null) return;
   const atual = DB.find(p => p.id === novo.id);
+  // Eco da própria gravação: fbSalvarProjeto já carimbou o mesmo _updatedAt no objeto local
+  const remoto = !!atual && (atual._updatedAt || '') !== (novo._updatedAt || '');
   if(atual){
     for(const k of Object.keys(atual)) if(!(k in novo)) delete atual[k];  // campos apagados no servidor
     Object.assign(atual, novo);
@@ -9588,6 +9641,7 @@ function _fbAplicarProjeto(v){
     DB.push(novo);
   }
   _agendarRender();
+  if(remoto) _detAoMudarRemoto(novo.id, novo._updatedBy);
 }
 // Junta vários eventos seguidos (ex.: a carga inicial dispara um child_added por projeto) em um só renderAll()
 let _renderPend = false;
