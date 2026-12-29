@@ -4575,8 +4575,30 @@ function sitEtapa(e, p){
   return`<span class="sit sit-and">🔄 Em andamento</span>`;
 }
 
-function openDet(id){
+// Campos do card que guardam texto ainda não enviado (preservados ao redesenhar o mesmo card)
+const _DET_CAMPOS_RASCUNHO = ['comentTa'];
+// Estado do card aberto que um redesenho apagaria: rascunhos digitados, rolagem e versões de comentário abertas
+function _detCapturarEstado(){
+  const ov = document.getElementById('ovDet'); if(!ov) return null;
+  const modal = ov.querySelector('.modal');
+  const vals = {};
+  _DET_CAMPOS_RASCUNHO.forEach(k => { const el = document.getElementById(k); if(el) vals[k] = el.value; });
+  const versAbertas = [...ov.querySelectorAll('[id^="comentVers_"]')].filter(el => el.style.display !== 'none').map(el => el.id);
+  return { scroll: modal ? modal.scrollTop : 0, vals, versAbertas };
+}
+function _detRestaurarEstado(est){
+  if(!est) return;
+  Object.entries(est.vals).forEach(([k,v]) => { const el = document.getElementById(k); if(el) el.value = v; });
+  est.versAbertas.forEach(k => { const el = document.getElementById(k); if(el) el.style.display = ''; });
+  const modal = document.querySelector('#ovDet .modal');
+  if(modal) modal.scrollTop = est.scroll;
+}
+
+function openDet(id, opts){
   const p=DB.find(x=>x.id===id);if(!p)return;
+  // Redesenho do MESMO card (ação da própria pessoa ou de outra): não perde o que estava sendo digitado
+  const _estDet = _detEstaAberto(id) ? _detCapturarEstado() : null;
+  _detAbertoId = id;
   document.getElementById('detTitle').textContent=p.nome;
 
   const{eq,cl}=delInf(p);
@@ -4733,7 +4755,9 @@ function openDet(id){
      ${!p.cancelado?`<button class="btn bgray" onclick="abrirCanc(${p.id})">🚫 Projeto Cancelado</button>`:''}
   `;
   document.getElementById('ovDet').classList.add('on');
-  setTimeout(()=>{const m=document.querySelector('#ovDet .modal');if(m)m.focus();},80);
+  // Redesenho ao vivo (outra pessoa alterou): não rouba o foco nem volta a rolagem
+  if(!(opts && opts.semFoco)) setTimeout(()=>{const m=document.querySelector('#ovDet .modal');if(m)m.focus();},80);
+  _detRestaurarEstado(_estDet);
 }
 
 function dl2(l,v){return`<div class="dl"><div class="dll">${l}</div><div class="dlv">${v}</div></div>`}
@@ -6443,7 +6467,9 @@ function openEdit(id){
   document.getElementById('ovNew').classList.add('on');
 }
 
-function salvar(){
+let _salvandoNovo = false;  // evita criar dois projetos com duplo clique enquanto o ID é reservado
+async function salvar(){
+  if(_salvandoNovo) return;
   const nome=document.getElementById('fn').value.trim();
   if(!nome){showToast('❌ Informe o nome do projeto');return;}
   const resps=getSelectedResps();
@@ -6460,8 +6486,26 @@ function salvar(){
 
   const usuarioAtual = nomeUsuarioAtual();
   const projAnterior = editId?DB.find(x=>x.id===editId):null;
+
+  // Projeto novo: reserva o ID no servidor (atômico). Sem conexão, não cria — o formulário fica aberto.
+  let novoId = null;
+  if(!editId){
+    _salvandoNovo = true;
+    const btnSalvar = document.querySelector('#ovNew button[onclick="salvar()"]');
+    if(btnSalvar) btnSalvar.disabled = true;
+    try{ novoId = await _reservarId(); }
+    catch(e){
+      console.error('Reserva de ID:', e);
+      showToast('⚠️ Sem conexão com o servidor — não foi possível criar o projeto. Tente de novo.');
+      return;
+    }
+    finally{ _salvandoNovo = false; if(btnSalvar) btnSalvar.disabled = false; }
+    // Se o formulário foi fechado/trocado enquanto o ID era reservado, não cria nada
+    if(editId || !document.getElementById('ovNew').classList.contains('on')) return;
+  }
+
   const proj={
-    id:editId||NXT++, nome,
+    id:editId||novoId, nome,
     recursos:getSelectedRecs(), desc:document.getElementById('fd').value,
     col, resps,
     criado:getDateField('fcr')||td(),
@@ -6540,7 +6584,6 @@ function salvar(){
   }
   const _editadoId = editId; // guardar antes de renderAll limpar editId
   fbSalvarProjeto(proj);
-  fbSalvarNxt();
   cm('ovNew');
   renderAll(); // atualiza UI imediatamente sem esperar Firebase
   showToast(_editadoId?'✅ Projeto atualizado!':'✅ Projeto criado!');
@@ -9527,12 +9570,98 @@ function fbExcluirProjeto(id, projRef, motivo){
     .catch(e  => { setStatus('offline','Erro ao remover'); console.error(e); });
 }
 
-// ── SALVAR NXT ──
-function fbSalvarNxt(){
-  if(fbNxtRef) fbNxtRef.set(NXT);
+// ── ID DE PROJETO NOVO ──
+// Maior ID entre os projetos carregados (rede de segurança do contador)
+function _maiorIdLocal(){ return DB.reduce((m, p) => Math.max(m, parseInt(p.id) || 0), 0); }
+
+// Reserva no servidor o próximo ID livre. transaction() é atômica: duas pessoas criando
+// ao mesmo tempo nunca recebem o mesmo número. O contador nunca fica abaixo do maior ID + 1
+// e nunca é gravado com set() (que poderia fazê-lo voltar para trás).
+// Rejeita sem conexão (o Firebase só confirma a transação com o servidor).
+function _reservarId(){
+  if(!fbNxtRef) return Promise.reject(new Error('sem Firebase'));
+  const tx = fbNxtRef.transaction(atual => Math.max(parseInt(atual) || 1, _maiorIdLocal() + 1) + 1)
+    .then(r => {
+      if(!r.committed) throw new Error('reserva não confirmada');
+      const prox = parseInt(r.snapshot.val());
+      if(prox > NXT) NXT = prox;
+      return prox - 1;                       // o ID reservado é o anterior ao novo valor do contador
+    });
+  const limite = new Promise((_, rej) => setTimeout(() => rej(new Error('tempo esgotado')), 8000));
+  return Promise.race([tx, limite]);
 }
 
 // ── ESCUTAR MUDANÇAS EM TEMPO REAL ──
+// Card de detalhe aberto (ovDet) — usado para fechá-lo se o projeto for deletado por outra pessoa
+let _detAbertoId = null;
+function _detEstaAberto(id){
+  return _detAbertoId === id && document.getElementById('ovDet')?.classList.contains('on');
+}
+
+// ── CARD ABERTO: atualizar ao vivo quando outra pessoa altera o projeto ──
+let _detPendente = false;  // chegou alteração enquanto a pessoa digitava — aplica quando ela sair do campo
+
+// Está digitando/editando dentro do card? Redesenhar agora apagaria o que está sendo feito.
+function _detOcupado(){
+  const ov = document.getElementById('ovDet');
+  if(!ov) return false;
+  if(ov.querySelector('[id^="comentEdit_"]')) return true;           // editando um comentário
+  const a = document.activeElement;
+  return !!(a && ov.contains(a) && a.matches('input,textarea,select') &&
+            a.id !== 'comentTa');                                    // a nova anotação é preservada
+}
+// Redesenha o card aberto. openDet já preserva rascunhos, rolagem e versões abertas; aqui só devolve o foco.
+function _detRecarregar(){
+  const ov = document.getElementById('ovDet');
+  const id = _detAbertoId;
+  if(!ov || id == null) return;
+  const focoId = document.activeElement && ov.contains(document.activeElement) ? document.activeElement.id : '';
+  openDet(id, {semFoco:true});
+  if(focoId){ const el = document.getElementById(focoId); if(el) el.focus({preventScroll:true}); }
+}
+// Chamada quando chega do Firebase uma alteração feita por OUTRA pessoa/aba
+function _detAoMudarRemoto(id, por){
+  if(!_detEstaAberto(id)) return;
+  if(_detOcupado()){ _detPendente = true; return; }
+  _detRecarregar();
+  showToast('🔄 Card atualizado' + (por ? ' por ' + por : ''));
+}
+// Aplica a alteração pendente quando a pessoa sai do campo que estava editando
+document.addEventListener('focusout', e => {
+  if(!_detPendente || !document.getElementById('ovDet')?.contains(e.target)) return;
+  setTimeout(() => {   // espera o foco chegar ao próximo elemento (e o onchange do campo rodar)
+    if(!_detPendente || !_detEstaAberto(_detAbertoId) || _detOcupado()) return;
+    _detPendente = false;
+    _detRecarregar();
+    showToast('🔄 Card atualizado com alterações de outra pessoa');
+  }, 150);
+});
+// Insere ou atualiza UM projeto vindo do Firebase no DB.
+// Atualiza o objeto existente "por dentro" (em vez de trocar por um novo): assim quem
+// estiver segurando a referência continua apontando para o projeto certo e já enxerga os dados novos.
+function _fbAplicarProjeto(v){
+  const novo = normalizar(v);
+  if(!novo || novo.id == null) return;
+  const atual = DB.find(p => p.id === novo.id);
+  // Eco da própria gravação: fbSalvarProjeto já carimbou o mesmo _updatedAt no objeto local
+  const remoto = !!atual && (atual._updatedAt || '') !== (novo._updatedAt || '');
+  if(atual){
+    for(const k of Object.keys(atual)) if(!(k in novo)) delete atual[k];  // campos apagados no servidor
+    Object.assign(atual, novo);
+  } else {
+    DB.push(novo);
+  }
+  _agendarRender();
+  if(remoto) _detAoMudarRemoto(novo.id, novo._updatedBy);
+}
+// Junta vários eventos seguidos (ex.: a carga inicial dispara um child_added por projeto) em um só renderAll()
+let _renderPend = false;
+function _agendarRender(){
+  if(_renderPend) return;
+  _renderPend = true;
+  requestAnimationFrame(() => { _renderPend = false; renderAll(); });
+}
+
 function escutarFirebase(db){
   if(fbListening) return;
   fbListening = true;
@@ -9547,18 +9676,21 @@ function escutarFirebase(db){
     renderAll();
   });
 
-  let primeiraVez = true;
+  // Listeners por projeto: depois da carga inicial, só trafega o projeto que mudou
+  // (antes, o 'value' reenviava TODOS os projetos a cada alteração de qualquer um).
+  fbProjetos.on('child_added',   snap => _fbAplicarProjeto(snap.val()));
+  fbProjetos.on('child_changed', snap => _fbAplicarProjeto(snap.val()));
+  fbProjetos.on('child_removed', snap => {
+    const id = snap.val()?.id ?? parseInt(String(snap.key).replace(/^p/, ''));
+    const estavaNoDB = DB.some(p => p.id === id);
+    DB = DB.filter(p => p.id !== id);
+    _agendarRender();
+    if(estavaNoDB && _detEstaAberto(id)){ cm('ovDet'); _detAbertoId = null; showToast('🗑️ Este projeto foi deletado por outra pessoa'); }
+  });
 
-  // Listener único 'value' — recebe snapshot completo sempre que qualquer dado muda.
-  // Para evitar o problema de sobrescrever projetos locais recém-criados,
-  // fazemos um MERGE: mantemos projetos locais que ainda não chegaram no Firebase.
-  fbProjetos.on('value', snap => {
-    const remoto = snap.val();
-    const projetosRemotos = remoto ? Object.values(remoto).map(normalizar) : [];
-
-    if(primeiraVez){
-      DB = projetosRemotos;
-      primeiraVez = false;
+  // Dispara uma vez, depois de todos os child_added iniciais (o SDK reaproveita o mesmo cache,
+  // não baixa de novo). Só cuida da navegação inicial.
+  fbProjetos.once('value', () => {
       // Corrige automaticamente nomes antigos (username) salvos no localStorage
       (function(){
         const _emailLS = (localStorage.getItem('firjan_user_email')||'').toLowerCase();
@@ -9578,20 +9710,13 @@ function escutarFirebase(db){
         });
         document.getElementById('pageTitle').textContent='Quadro Kanban';
       }
-    } else {
-      // Nas atualizações seguintes: merge inteligente
-      // Pega todos os IDs que estão no servidor
-      const idsRemotos = new Set(projetosRemotos.map(p=>p.id));
-      // Mantém projetos locais que AINDA NÃO chegaram no servidor (recém-criados)
-      const locaisNovos = DB.filter(p => !idsRemotos.has(p.id));
-      // DB final = remotos + locais ainda pendentes
-      DB = [...projetosRemotos, ...locaisNovos];
-    }
-
-    renderAll();
+    // Contador local nunca abaixo do maior ID existente + 1 (só memória, não grava)
+    NXT = Math.max(NXT, _maiorIdLocal() + 1);
+    _agendarRender();
   });
 
-  // NXT — só atualiza se o valor remoto for maior (nunca reduz)
+  // NXT — só atualiza se o valor remoto for maior (nunca reduz).
+  // Usado só para exibição/conferência: o ID de projeto novo vem sempre de _reservarId().
   fbNxtRef.on('value', snap => {
     const v = parseInt(snap.val()) || 1;
     if(v > NXT) NXT = v;
@@ -10464,12 +10589,17 @@ function corProgresso(sit){
 // ══════════════════════════════════════════════
 //  DUPLICAR PROJETO
 // ══════════════════════════════════════════════
-function duplicarProjeto(id){
+async function duplicarProjeto(id){
   const orig = DB.find(p => p.id === id); if(!orig) return;
   if(!confirm(`Duplicar "${orig.nome}"?\nUma cópia será criada com as mesmas etapas e dados, sem o histórico de execução.`)) return;
   const usuario = nomeUsuarioAtual();
   const novo = JSON.parse(JSON.stringify(orig));
-  novo.id = NXT++;
+  try{ novo.id = await _reservarId(); }   // ID reservado no servidor (atômico)
+  catch(e){
+    console.error('Reserva de ID:', e);
+    showToast('⚠️ Sem conexão com o servidor — não foi possível duplicar o projeto. Tente de novo.');
+    return;
+  }
   novo.nome = 'Cópia de ' + orig.nome;
   novo.criado = td();
   novo.cancelado = false; novo.cancelEm = ''; novo.cancelMotivo = '';
@@ -10481,7 +10611,7 @@ function duplicarProjeto(id){
   novo.historico = [{usuario, acao:'duplicou', dt:dtAgora(), desc:`Duplicado de "${orig.nome}"`}];
   novo.etapas = (orig.etapas||[]).map(e => ({...e, done:false, fim:null, atrasoMotivo:null, diasCl:null}));
   DB.push(novo);
-  fbSalvarProjeto(novo); fbSalvarNxt();
+  fbSalvarProjeto(novo);
   renderAll();
   showToast('📋 Projeto duplicado com sucesso!');
 }
